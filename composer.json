@@ -1,6 +1,7 @@
 {
     "name": "erikwang2013/security-php",
     "description": "A PHP security attack detection plugin with 31 stateless threat detectors and 4 cross-request identity checks (session hijack, unusual login, data tamper, brute-force lockout). Works with Laravel, Webman, ThinkPHP, Hyperf, Yii2, and Yii3, or with no framework at all via global functions.",
+    "homepage": "https://package.erik.xyz/security/",
     "type": "composer-plugin",
     "license": "MIT",
     "keywords": ["security", "xss", "sql-injection", "waf", "attack-detection", "session-hijack", "brute-force", "identity", "framework-agnostic"],

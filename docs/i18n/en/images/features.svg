@@ -1,0 +1,170 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 780" width="1040" height="780"
+     font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif"
+     role="img" aria-labelledby="featTitle featDesc">
+  <title id="featTitle">Security PHP Feature Design</title>
+  <desc id="featDesc">The 31 in-chain detectors are split into five groups: injection, protocol and request, HTTP protocol, data and serialization, files and sensitive data. Five more checks run outside the chain (4 identity checks + IP escalation blacklist). Cross-cutting capabilities sit at the bottom: encoding normalization, security headers, logging and storage.</desc>
+
+  <rect width="1040" height="780" fill="#FFFFFF"/>
+  <text x="40" y="46" font-size="26" font-weight="700" fill="#0F172A">Security PHP · Feature Design</text>
+  <text x="40" y="72" font-size="13" fill="#64748B">31 stateless detectors (in chain) + 5 cross-request checks (outside); each detector has its own enabled and block / log mode</text>
+
+  <!-- ══════════ Card 1: injection attacks ══════════ -->
+  <rect x="40" y="100" width="304" height="264" rx="12" fill="#FFFFFF" stroke="#FCA5A5" stroke-width="1.5"/>
+  <rect x="40" y="100" width="304" height="44" rx="12" fill="#FEF2F2"/>
+  <rect x="40" y="122" width="304" height="22" fill="#FEF2F2"/>
+  <text x="56" y="128" font-size="14.5" font-weight="700" fill="#991B1B">Injection attacks</text>
+  <text x="328" y="128" font-size="12" fill="#DC2626" text-anchor="end">10 items</text>
+  <g font-size="12" fill="#334155">
+    <rect x="56" y="162" width="130" height="30" rx="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2"/>
+    <text x="68" y="182">XSS cross-site</text>
+    <rect x="198" y="162" width="130" height="30" rx="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2"/>
+    <text x="210" y="182">SQL injection</text>
+
+    <rect x="56" y="200" width="130" height="30" rx="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2"/>
+    <text x="68" y="220">Command injection</text>
+    <rect x="198" y="200" width="130" height="30" rx="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2"/>
+    <text x="210" y="220">NoSQL injection</text>
+
+    <rect x="56" y="238" width="130" height="30" rx="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2"/>
+    <text x="68" y="258">LDAP injection</text>
+    <rect x="198" y="238" width="130" height="30" rx="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2"/>
+    <text x="210" y="258">XPATH injection</text>
+
+    <rect x="56" y="276" width="130" height="30" rx="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2"/>
+    <text x="68" y="296">JNDI injection</text>
+    <rect x="198" y="276" width="130" height="30" rx="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2"/>
+    <text x="210" y="296">SSI server-side</text>
+
+    <rect x="56" y="314" width="130" height="30" rx="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2"/>
+    <text x="68" y="334">GraphQL injection</text>
+    <rect x="198" y="314" width="130" height="30" rx="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2"/>
+    <text x="210" y="334">SSTI injection</text>
+  </g>
+
+  <!-- ══════════ Card 2: protocol and request attacks ══════════ -->
+  <rect x="368" y="100" width="304" height="264" rx="12" fill="#FFFFFF" stroke="#FDBA74" stroke-width="1.5"/>
+  <rect x="368" y="100" width="304" height="44" rx="12" fill="#FFF7ED"/>
+  <rect x="368" y="122" width="304" height="22" fill="#FFF7ED"/>
+  <text x="384" y="128" font-size="14.5" font-weight="700" fill="#9A3412">Protocol and request attacks</text>
+  <text x="656" y="128" font-size="12" fill="#EA580C" text-anchor="end">9 items</text>
+  <g font-size="12" fill="#334155">
+    <rect x="384" y="162" width="130" height="30" rx="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2"/>
+    <text x="396" y="182">SSRF requests</text>
+    <rect x="526" y="162" width="130" height="30" rx="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2"/>
+    <text x="538" y="182">XXE entities</text>
+
+    <rect x="384" y="200" width="130" height="30" rx="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2"/>
+    <text x="396" y="220">Header injection</text>
+    <rect x="526" y="200" width="130" height="30" rx="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2"/>
+    <text x="538" y="220">Host header attack</text>
+
+    <rect x="384" y="238" width="130" height="30" rx="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2"/>
+    <text x="396" y="258">Request smuggling</text>
+    <rect x="526" y="238" width="130" height="30" rx="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2"/>
+    <text x="538" y="258">Open redirect</text>
+
+    <rect x="384" y="276" width="130" height="30" rx="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2"/>
+    <text x="396" y="296">CORS bypass</text>
+    <rect x="526" y="276" width="130" height="30" rx="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2"/>
+    <text x="538" y="296">WebSocket hijack</text>
+
+    <rect x="384" y="314" width="130" height="30" rx="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2"/>
+    <text x="396" y="334">DNS rebinding</text>
+  </g>
+
+  <!-- ══════════ Card 3: HTTP protocol checks ══════════ -->
+  <rect x="696" y="100" width="304" height="264" rx="12" fill="#FFFFFF" stroke="#67E8F9" stroke-width="1.5"/>
+  <rect x="696" y="100" width="304" height="44" rx="12" fill="#ECFEFF"/>
+  <rect x="696" y="122" width="304" height="22" fill="#ECFEFF"/>
+  <text x="712" y="128" font-size="14.5" font-weight="700" fill="#155E75">HTTP protocol checks</text>
+  <text x="984" y="128" font-size="12" fill="#0891B2" text-anchor="end">4 items</text>
+  <g font-size="12" fill="#334155">
+    <rect x="712" y="162" width="130" height="30" rx="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2"/>
+    <text x="724" y="182">HTTP method</text>
+    <rect x="854" y="162" width="130" height="30" rx="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2"/>
+    <text x="866" y="182">Body size 413</text>
+
+    <rect x="712" y="200" width="130" height="30" rx="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2"/>
+    <text x="724" y="220">Content-Type check</text>
+    <rect x="854" y="200" width="130" height="30" rx="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2"/>
+    <text x="866" y="220">CSRF Origin</text>
+  </g>
+  <text x="712" y="262" font-size="11.5" fill="#64748B">Method, size and type checks read $_SERVER;</text>
+  <text x="712" y="280" font-size="11.5" fill="#64748B">invalid requests short-circuit with the</text>
+  <text x="712" y="298" font-size="11.5" fill="#64748B">detector status: 405 method, 413 size,</text>
+  <text x="712" y="322" font-size="11.5" fill="#64748B">415 type. Auth never runs.</text>
+
+  <!-- ══════════ Card 4: data and serialization ══════════ -->
+  <rect x="40" y="396" width="304" height="264" rx="12" fill="#FFFFFF" stroke="#C4B5FD" stroke-width="1.5"/>
+  <rect x="40" y="396" width="304" height="44" rx="12" fill="#F5F3FF"/>
+  <rect x="40" y="418" width="304" height="22" fill="#F5F3FF"/>
+  <text x="56" y="424" font-size="14.5" font-weight="700" fill="#5B21B6">Data and serialization</text>
+  <text x="328" y="424" font-size="12" fill="#7C3AED" text-anchor="end">5 items</text>
+  <g font-size="12" fill="#334155">
+    <rect x="56" y="458" width="130" height="30" rx="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2"/>
+    <text x="68" y="478">PHP deserialize</text>
+    <rect x="198" y="458" width="130" height="30" rx="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2"/>
+    <text x="210" y="478">CSV formula</text>
+
+    <rect x="56" y="496" width="130" height="30" rx="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2"/>
+    <text x="68" y="516">Mail headers</text>
+    <rect x="198" y="496" width="130" height="30" rx="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2"/>
+    <text x="210" y="516">JWT attacks</text>
+
+    <rect x="56" y="534" width="130" height="30" rx="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2"/>
+    <text x="68" y="554" font-size="11.5">Prototype pollution</text>
+  </g>
+  <text x="56" y="592" font-size="11.5" fill="#64748B">JWT is decoded structurally: alg: none, kid</text>
+  <text x="56" y="610" font-size="11.5" fill="#64748B">injection, empty signature; no keyword match</text>
+
+  <!-- ══════════ Card 5: files and sensitive data ══════════ -->
+  <rect x="368" y="396" width="304" height="264" rx="12" fill="#FFFFFF" stroke="#F9A8D4" stroke-width="1.5"/>
+  <rect x="368" y="396" width="304" height="44" rx="12" fill="#FDF2F8"/>
+  <rect x="368" y="418" width="304" height="22" fill="#FDF2F8"/>
+  <text x="384" y="424" font-size="14.5" font-weight="700" fill="#9D174D">Files and sensitive data</text>
+  <text x="656" y="424" font-size="12" fill="#DB2777" text-anchor="end">3 items</text>
+  <g font-size="12" fill="#334155">
+    <rect x="384" y="458" width="130" height="30" rx="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2"/>
+    <text x="396" y="478">Path traversal</text>
+    <rect x="526" y="458" width="130" height="30" rx="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2"/>
+    <text x="538" y="478">Malicious upload</text>
+
+    <rect x="384" y="496" width="130" height="30" rx="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2"/>
+    <text x="396" y="516">Data leak</text>
+  </g>
+  <text x="384" y="554" font-size="11.5" fill="#64748B">upload ignores the extension whitelist: any</text>
+  <text x="384" y="572" font-size="11.5" fill="#64748B">&lt;?php / &lt;?= tag in the first 1 MB is</text>
+  <text x="384" y="590" font-size="11.5" fill="#64748B">critical, so archives and Office files are</text>
+  <text x="384" y="616" font-size="11.5" fill="#64748B">blocked. data_leak masks sensitive log values.</text>
+
+  <!-- ══════════ Card 6: outside-chain checks ══════════ -->
+  <rect x="696" y="396" width="304" height="264" rx="12" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.5"/>
+  <rect x="696" y="396" width="304" height="44" rx="12" fill="#ECFDF5"/>
+  <rect x="696" y="418" width="304" height="22" fill="#ECFDF5"/>
+  <text x="712" y="424" font-size="14.5" font-weight="700" fill="#065F46">Outside chain · app hooks</text>
+  <text x="984" y="424" font-size="12" fill="#059669" text-anchor="end">5 items</text>
+  <g font-size="12" fill="#334155">
+    <rect x="712" y="458" width="130" height="30" rx="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2"/>
+    <text x="724" y="478">Session hijack 401</text>
+    <rect x="854" y="458" width="130" height="30" rx="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2"/>
+    <text x="866" y="478">Unusual login 401</text>
+
+    <rect x="712" y="496" width="130" height="30" rx="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2"/>
+    <text x="724" y="516">Data tamper 403</text>
+    <rect x="854" y="496" width="130" height="30" rx="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2"/>
+    <text x="866" y="516">Brute-force 429</text>
+
+    <rect x="712" y="534" width="130" height="30" rx="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2"/>
+    <text x="724" y="554">IP escalation 403</text>
+  </g>
+  <text x="712" y="592" font-size="11.5" fill="#64748B">Cross-request state lives in Storage, so it</text>
+  <text x="712" y="610" font-size="11.5" fill="#64748B">runs outside the regex chain. Threats join</text>
+  <text x="712" y="628" font-size="11.5" fill="#64748B">the same list and share logs, dedup and</text>
+  <text x="712" y="646" font-size="11.5" fill="#64748B">block / log decisions. Silent if unused.</text>
+
+  <!-- ══════════ Cross-cutting capabilities ══════════ -->
+  <rect x="40" y="684" width="960" height="64" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4" stroke-dasharray="6 4"/>
+  <text x="60" y="706" font-size="12" font-weight="600" fill="#475569">Cross-cutting capabilities</text>
+  <text x="60" y="726" font-size="11.5" fill="#64748B">Encoding normalization (URL, double, fullwidth, HTML entity variants; no cost without encoding) · security headers on both pass and block paths</text>
+  <text x="60" y="742" font-size="11.5" fill="#64748B">Attack log (flock writes, size rotation, 5s dedup, CRLF guard) · File / Redis / Cache storage · Shieldy block page · Composer publishes config</text>
+</svg>

@@ -1,5 +1,7 @@
 # Security PHP
 
+> 官网 / Website: [https://package.erik.xyz/security/](https://package.erik.xyz/security/)
+
 > [English Documentation](README_EN.md)
 
 基于 PHP 的安全攻击检测插件，内置 31 个无状态攻击检测器与 4 项跨请求身份校验，兼容 Laravel、Webman、ThinkPHP、Hyperf、Yii2、Yii3 框架，也可**脱离框架**用全局函数直接接入。项目宠物是**小盾** —— 一块举着放大镜、站在门口挡攻击的蓝色盾牌。
