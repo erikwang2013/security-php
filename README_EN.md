@@ -65,7 +65,7 @@ Security PHP is a lightweight PHP security middleware that detects common web at
 | Detector | Coverage |
 |---|---|
 | `http_method` | HTTP method validation — only allows configured methods (GET/POST/PUT/DELETE/HEAD/OPTIONS/PATCH), returns **405** |
-| `body_size` | Request body size limit — returns **413** when exceeding configured max (default 10MB) |
+| `body_size` | Request body size limit — returns **413** when exceeding configured max (default 10MB); text fed to the regex chain is capped at 2MB |
 | `content_type` | Content-Type validation — only allows configured MIME types, returns **415** |
 | `csrf_origin` | CSRF Origin check — validates Origin header against Host, supports additional cross-origin whitelist |
 | `ip_blacklist` | IP attack escalation blacklist — auto-bans IP after N attacks within window (default 5/60s → 15min ban), persisted via pluggable storage backends (File/Redis/Cache) |
@@ -598,7 +598,7 @@ security-php/
 │   └── Yii3/SecurityMiddleware.php       #   PSR-15 / PSR-17, factories injected by the container
 ├── config/security.php                   # Default configuration (every option commented)
 ├── prepend.php                           # auto_prepend_file entry point: scans every request, app code untouched
-├── tests/                                # 465 tests, 32688 assertions
+├── tests/                                # 469 tests, 32869 assertions
 │   ├── Core/                             #   Facade / chain / storage / logger / identity / block page / native install / features
 │   ├── Detector/                         #   Full detector regression + edge cases
 │   └── Middleware/                       #   End-to-end for all six framework adapters

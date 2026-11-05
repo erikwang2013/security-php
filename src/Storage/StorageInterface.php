@@ -14,6 +14,12 @@ interface StorageInterface
 
     public function set(string $key, mixed $value): void;
 
+    /**
+     * Atomically read-modify-write one key. The callback receives the current
+     * value (null when absent) and returns the new value.
+     */
+    public function update(string $key, callable $fn): mixed;
+
     public function delete(string $key): void;
 
     public function has(string $key): bool;

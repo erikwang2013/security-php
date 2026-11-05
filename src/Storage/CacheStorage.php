@@ -59,7 +59,35 @@ class CacheStorage implements StorageInterface
 
         $tmp = $path . '.' . uniqid('', true);
         if (@file_put_contents($tmp, $encoded, LOCK_EX) !== false) {
+            @chmod($tmp, 0600);
             @rename($tmp, $path);
+        }
+    }
+
+    public function update(string $key, callable $fn): mixed
+    {
+        $this->ensureDir();
+
+        // Only the lockout / blacklist counters use update(), so one lock for
+        // all keys is cheap and keeps the lock-file count bounded.
+        $lockPath = $this->dir . '/.update.lock';
+        $lock = @fopen($lockPath, 'c');
+        if ($lock === false || !flock($lock, LOCK_EX)) {
+            if ($lock !== false) {
+                fclose($lock);
+            }
+            $value = $fn($this->get($key));
+            $this->set($key, $value);
+            return $value;
+        }
+
+        try {
+            $value = $fn($this->get($key));
+            $this->set($key, $value);
+            return $value;
+        } finally {
+            flock($lock, LOCK_UN);
+            fclose($lock);
         }
     }
 
@@ -128,7 +156,7 @@ class CacheStorage implements StorageInterface
     private function ensureDir(): void
     {
         if (!is_dir($this->dir)) {
-            @mkdir($this->dir, 0755, true);
+            @mkdir($this->dir, 0700, true);
         }
     }
 }

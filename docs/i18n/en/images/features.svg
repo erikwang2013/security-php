@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 780" width="1040" height="780"
-     font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif"
+     font-family="'Noto Sans SC', 'Noto Sans CJK SC', 'Source Han Sans SC', 'WenQuanYi Micro Hei', sans-serif"
      role="img" aria-labelledby="featTitle featDesc">
   <title id="featTitle">Security PHP Feature Design</title>
   <desc id="featDesc">The 31 in-chain detectors are split into five groups: injection, protocol and request, HTTP protocol, data and serialization, files and sensitive data. Five more checks run outside the chain (4 identity checks + IP escalation blacklist). Cross-cutting capabilities sit at the bottom: encoding normalization, security headers, logging and storage.</desc>

@@ -47,8 +47,10 @@ class JwtAttackDetector implements DetectorInterface
                     continue;
                 }
 
-                // Check for "none" algorithm (signature bypass)
-                if (strtolower((string) ($headerData['alg'] ?? '')) === 'none') {
+                // Check for "none" algorithm (signature bypass). Non-string
+                // values are attacker-controlled JSON noise, not a crash.
+                $alg = $headerData['alg'] ?? null;
+                if (is_string($alg) && strtolower($alg) === 'none') {
                     return [new ThreatResult(
                         type: 'jwt_attack',
                         severity: 'critical',
@@ -58,9 +60,10 @@ class JwtAttackDetector implements DetectorInterface
                     )];
                 }
 
-                // Check for "alg" confusion (e.g., RS256 → HS256)
-                if (isset($headerData['alg']) && str_starts_with(strtoupper($headerData['alg']), 'H')
-                    && isset($headerData['kid'])) {
+                // Check for "alg" confusion (e.g., RS256 → HS256). The type
+                // check is required: alg/kid come from attacker-controlled JSON.
+                if (is_string($alg) && str_starts_with(strtoupper($alg), 'H')
+                    && isset($headerData['kid']) && is_string($headerData['kid'])) {
                     $kid = $headerData['kid'];
                     if (str_contains($kid, '/') || str_contains($kid, '..') || str_contains($kid, '|')) {
                         return [new ThreatResult(

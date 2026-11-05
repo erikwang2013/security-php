@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1380" width="900" height="1380"
-     font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif"
+     font-family="'Noto Sans SC', 'Noto Sans CJK SC', 'Source Han Sans SC', 'WenQuanYi Micro Hei', sans-serif"
      role="img" aria-labelledby="lifeTitle lifeDesc">
   <title id="lifeTitle">Security PHP 请求生命周期</title>
   <desc id="lifeDesc">一个 HTTP 请求从进入中间件开始：注入安全响应头、IP 白名单与封禁检查、字段白名单与扁平化、检测器链扫描、编码归一化重扫、身份维度校验；无威胁则放行，有威胁则写日志并按 block 模式决定放行或拦截，拦截响应返回检测器自带状态码，浏览器请求额外获得小盾拦截页。</desc>

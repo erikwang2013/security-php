@@ -10,6 +10,7 @@ namespace Erikwang2013\Security\Tests\Core;
 
 use Erikwang2013\Security\IpBlacklist;
 use Erikwang2013\Security\Storage\FileStorage;
+use Erikwang2013\Security\Storage\StorageInterface;
 use PHPUnit\Framework\TestCase;
 
 class IpBlacklistTest extends TestCase
@@ -38,6 +39,68 @@ class IpBlacklistTest extends TestCase
     public function testInitiallyNotBanned(): void
     {
         $this->assertFalse($this->blacklist->isBanned('192.168.1.1'));
+    }
+
+    /**
+     * Parallel attacks from one IP used to overwrite each other's counter, so
+     * the ban never reached max_attempts.
+     */
+    public function testRecordUsesAtomicUpdate(): void
+    {
+        $storage = new class implements StorageInterface {
+            public int $gets = 0;
+            private array $data = [];
+
+            public function get(string $key): mixed
+            {
+                $this->gets++;
+                return $this->data[$key] ?? null;
+            }
+
+            public function set(string $key, mixed $value): void
+            {
+                $this->data[$key] = $value;
+            }
+
+            public function update(string $key, callable $fn): mixed
+            {
+                $value = $fn($this->data[$key] ?? null);
+                $this->data[$key] = $value;
+                return $value;
+            }
+
+            public function delete(string $key): void
+            {
+                unset($this->data[$key]);
+            }
+
+            public function has(string $key): bool
+            {
+                return isset($this->data[$key]);
+            }
+
+            public function all(): array
+            {
+                return $this->data;
+            }
+
+            public function clear(): void
+            {
+                $this->data = [];
+            }
+        };
+
+        $blacklist = new IpBlacklist([
+            'max_attempts' => 3,
+            'window_seconds' => 60,
+            'ban_duration_seconds' => 900,
+        ], $storage);
+
+        $this->assertNull($blacklist->record('203.0.113.1'));
+        $this->assertNull($blacklist->record('203.0.113.1'));
+        $this->assertNotNull($blacklist->record('203.0.113.1'));
+        $this->assertSame(0, $storage->gets, 'record() must use update(), not get()+set()');
+        $this->assertTrue($blacklist->isBanned('203.0.113.1'));
     }
 
     public function testRecordDoesNotBanUnderThreshold(): void

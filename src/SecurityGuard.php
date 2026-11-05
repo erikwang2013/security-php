@@ -160,6 +160,19 @@ class SecurityGuard
             ? 'Transfer-Encoding: ' . $meta['transfer_encoding']
             : '';
 
+        // Bound the text handed to the regex chain: a multi-megabyte body of
+        // near-miss patterns can otherwise burn seconds of CPU per request.
+        $budgetThreat = self::scanBudgetThreat($filtered);
+        if ($budgetThreat !== null) {
+            if (self::$logger !== null) {
+                self::$logger->log($budgetThreat, $meta);
+            }
+            if ($ip && self::$ipBlacklist !== null) {
+                self::$ipBlacklist->record($ip);
+            }
+            return [$budgetThreat];
+        }
+
         $oldLimit = ini_get('pcre.backtrack_limit');
         if ($oldLimit !== '1000000') {
             ini_set('pcre.backtrack_limit', '1000000');
@@ -320,6 +333,41 @@ class SecurityGuard
     }
 
     /**
+     * Bound the text handed to the regex chain. Only active when body_size is
+     * in block mode; a log-only deployment keeps scanning everything.
+     *
+     * @param array<string, mixed> $data
+     */
+    private static function scanBudgetThreat(array $data): ?ThreatResult
+    {
+        $body = self::$config['detectors']['body_size'] ?? [];
+        $max = (int) ($body['max_scan_bytes'] ?? 0);
+        if (empty($body['enabled']) || ($body['mode'] ?? 'log') !== 'block' || $max <= 0) {
+            return null;
+        }
+
+        $bytes = 0;
+        foreach ($data as $value) {
+            if (!is_string($value)) {
+                continue;
+            }
+            $bytes += strlen($value);
+            if ($bytes > $max) {
+                return new ThreatResult(
+                    type: 'body_size',
+                    severity: 'high',
+                    field: '_request.body',
+                    payload: (string) $bytes,
+                    detail: "Scannable request text exceeds {$max} bytes",
+                    httpStatus: 413,
+                );
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Resolve the real client IP when the peer is a trusted reverse proxy.
      * No-op unless the remote address matches a configured trusted proxy.
      */
@@ -342,12 +390,34 @@ class SecurityGuard
             return $remoteAddr;
         }
 
-        // Leftmost hop is the original client (standard XFF semantics)
-        $first = trim(explode(',', $xff)[0]);
-        if (str_starts_with($first, 'for=')) {
-            $first = trim(substr($first, 4), " \t\"");
+        // Walk right to left and skip our own proxies. A client can prepend
+        // anything to X-Forwarded-For, so the leftmost entry is not trustworthy;
+        // only entries appended by a proxy we trust describe the real path.
+        $hops = explode(',', $xff);
+        for ($i = count($hops) - 1; $i >= 0; $i--) {
+            $hop = trim($hops[$i]);
+            if ($hop === '') {
+                continue;
+            }
+            if (str_starts_with($hop, 'for=')) {
+                $hop = trim(substr($hop, 4), " \t\"");
+            }
+            if (filter_var($hop, FILTER_VALIDATE_IP) === false) {
+                continue;
+            }
+            $isTrustedHop = false;
+            foreach ($trusted as $entry) {
+                if (self::ipMatches($hop, (string) $entry)) {
+                    $isTrustedHop = true;
+                    break;
+                }
+            }
+            if (!$isTrustedHop) {
+                return $hop;
+            }
         }
-        return filter_var($first, FILTER_VALIDATE_IP) !== false ? $first : $remoteAddr;
+
+        return $remoteAddr;
     }
 
     private static function isWhitelistedIp(string $ip): bool
@@ -589,21 +659,6 @@ class SecurityGuard
         self::getConfig();
 
         return self::$identity === null ? '' : self::$identity->signFields($fields, $ttl);
-    }
-
-    /**
-     * Verify protected field values standalone; guard() runs the same check per request.
-     */
-    public static function verifyFields(array $data, array $meta = []): ?ThreatResult
-    {
-        self::getConfig();
-
-        $threat = self::$identity?->verifyFields(self::flattenData($data));
-        if ($threat !== null && self::$logger !== null) {
-            self::$logger->log($threat, $meta);
-        }
-
-        return $threat;
     }
 
     /**

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1380" width="900" height="1380"
-     font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif"
+     font-family="'Noto Sans SC', 'Noto Sans CJK SC', 'Source Han Sans SC', 'WenQuanYi Micro Hei', sans-serif"
      role="img" aria-labelledby="lifeTitle lifeDesc">
   <title id="lifeTitle">Security PHP Request Lifecycle</title>
   <desc id="lifeDesc">An HTTP request enters the middleware: security headers are injected, IP whitelist and ban checks run, fields are whitelisted and flattened, the detector chain scans, encoded values are rescanned and identity checks run. No threat means pass; a threat is logged and block mode decides pass or block. Block responses use the detector status code, and browsers also get the Shieldy block page.</desc>

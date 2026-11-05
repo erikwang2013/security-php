@@ -51,6 +51,9 @@ class Logger
         if ($fp === false) {
             return;
         }
+        // Logged payloads can contain tokens or personal data; keep the file
+        // unreadable by other local users on a shared host.
+        @chmod($this->path, 0600);
 
         $shouldRotate = false;
         if (flock($fp, LOCK_EX)) {

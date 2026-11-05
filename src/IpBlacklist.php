@@ -63,36 +63,39 @@ class IpBlacklist
     public function record(string $ip): ?array
     {
         $now = time();
-        $entry = $this->storage->get($ip);
-        if (!is_array($entry)) {
-            $entry = null;
-        }
 
-        $bannedUntil = (int) ($entry['banned_until'] ?? 0);
-        $windowGone = $entry !== null && ($entry['last_seen'] ?? 0) < $now - $this->windowSeconds;
+        // update() is atomic, so parallel attacks from one IP all count.
+        $entry = $this->storage->update($ip, function (mixed $entry) use ($now): array {
+            if (!is_array($entry)) {
+                $entry = null;
+            }
 
-        if ($entry === null || $windowGone) {
-            // New counting window. A ban that is still active outlives it —
-            // resetting it to 0 here would lift the ban early.
-            $entry = [
-                'count' => 1,
-                'first_seen' => $now,
-                'last_seen' => $now,
-                'banned_until' => max($bannedUntil, 0),
-            ];
-        } else {
-            $entry['count']++;
-            $entry['last_seen'] = $now;
-        }
+            $bannedUntil = (int) ($entry['banned_until'] ?? 0);
+            $windowGone = $entry !== null && (int) ($entry['last_seen'] ?? 0) < $now - $this->windowSeconds;
 
-        // Check if threshold exceeded
-        if ($entry['count'] >= $this->maxAttempts) {
-            $entry['banned_until'] = $now + $this->banDurationSeconds;
-        }
+            if ($entry === null || $windowGone) {
+                // New counting window. A ban that is still active outlives it —
+                // resetting it to 0 here would lift the ban early.
+                $entry = [
+                    'count' => 1,
+                    'first_seen' => $now,
+                    'last_seen' => $now,
+                    'banned_until' => max($bannedUntil, 0),
+                ];
+            } else {
+                $entry['count'] = (int) ($entry['count'] ?? 0) + 1;
+                $entry['last_seen'] = $now;
+            }
 
-        $this->storage->set($ip, $entry);
+            // Check if threshold exceeded
+            if ($entry['count'] >= $this->maxAttempts) {
+                $entry['banned_until'] = $now + $this->banDurationSeconds;
+            }
 
-        return $entry['banned_until'] > $now ? $entry : null;
+            return $entry;
+        });
+
+        return is_array($entry) && (int) ($entry['banned_until'] ?? 0) > $now ? $entry : null;
     }
 
     public function getBanInfo(string $ip): ?array

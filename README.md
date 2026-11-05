@@ -48,7 +48,7 @@ SVG / PNG）**不是开源资产**，版权归作者所有。未经书面许可�
 用于商业用途；商业使用需取得商业授权，联系 **erik@erik.xyz**。详见
 [ASSETS-LICENSE.md](ASSETS-LICENSE.md)。
 
-> 代码部分仍遵循仓库原有 `LICENSE`；第三方素材（如明确标注的 Go Gopher 等）仍遵循其原许可证。
+> 代码部分遵循仓库根目录的 [LICENSE](LICENSE)（MIT）；第三方素材仍遵循其原许可证。
 <!-- assets-license:end -->
 
 
@@ -92,7 +92,7 @@ Security PHP 是一个轻量级 PHP 安全中间件，通过正则模式匹配�
 | 检测器 | 说明 |
 |---|---|
 | `http_method` | HTTP 方法校验 — 仅允许配置的 HTTP 方法（GET/POST/PUT/DELETE/HEAD/OPTIONS/PATCH），非法方法返回 **405** |
-| `body_size` | 请求体大小限制 — 超过配置上限（默认 10MB）返回 **413** |
+| `body_size` | 请求体大小限制 — 超过配置上限（默认 10MB）返回 **413**；参与正则扫描的文本总量默认上限 2MB |
 | `content_type` | Content-Type 校验 — 仅允许配置的 MIME 类型，非法类型返回 **415** |
 | `csrf_origin` | CSRF Origin 检查 — 检测跨域请求 Origin 头是否与 Host 匹配，支持额外跨域白名单 |
 | `ip_blacklist` | IP 攻击升级黑名单 — 同一 IP 在窗口时间内触发 N 次攻击后自动封禁（默认 5次/60s → 封禁15分钟），数据通过可插拔存储后端（File/Redis/Cache）持久化 |
@@ -625,7 +625,7 @@ security-php/
 │   └── Yii3/SecurityMiddleware.php       #   PSR-15 / PSR-17，容器注入工厂
 ├── config/security.php                   # 默认配置（每项均有注释说明）
 ├── prepend.php                           # auto_prepend_file 入口：每请求先扫一遍，应用代码零改动
-├── tests/                                # 465 个测试、32688 条断言
+├── tests/                                # 469 个测试、32869 条断言
 │   ├── Core/                             #   门面 / 检测链 / 存储 / 日志 / 身份 / 拦截页 / 原生安装 / 特性
 │   ├── Detector/                         #   全检测器回归 + 边界用例
 │   └── Middleware/                       #   六个框架适配器端到端

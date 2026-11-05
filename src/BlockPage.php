@@ -75,13 +75,13 @@ class BlockPage
         :root{--bg:#f6f8fc;--card:#fff;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--chip:#eff6ff;--chipink:#1e40af}
         @media (prefers-color-scheme:dark){:root{--bg:#0b1220;--card:#111a2e;--ink:#e8eefc;--muted:#94a3b8;--line:#243352;--chip:#16233d;--chipink:#bfd4ff}}
         *{box-sizing:border-box}
-        body{margin:0;padding:24px;min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+        body{margin:0;padding:24px;min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg);color:var(--ink);font:15px/1.6 "Noto Sans SC","Noto Sans CJK SC","Source Han Sans SC","WenQuanYi Micro Hei",system-ui,sans-serif}
         .card{width:100%;max-width:520px;padding:32px;background:var(--card);border:1px solid var(--line);border-radius:16px;text-align:center}
         h1{margin:10px 0 4px;font-size:19px}
-        .status{margin:0 0 18px;color:var(--muted);font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
+        .status{margin:0 0 18px;color:var(--muted);font:13px ui-monospace,"DejaVu Sans Mono","Liberation Mono",monospace}
         .label{margin:0 0 8px;color:var(--muted);font-size:12.5px}
         ul{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:0;padding:0;list-style:none}
-        li{padding:4px 12px;background:var(--chip);color:var(--chipink);border-radius:999px;font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace}
+        li{padding:4px 12px;background:var(--chip);color:var(--chipink);border-radius:999px;font:12.5px ui-monospace,"DejaVu Sans Mono","Liberation Mono",monospace}
         .hint{margin:18px 0 0;color:var(--muted);font-size:12.5px}
         </style>
         </head>

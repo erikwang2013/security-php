@@ -52,6 +52,15 @@ class LoggerTest extends TestCase
         $this->assertStringContainsString('/api/test', $content);
     }
 
+    public function testLogFileIsOwnerReadableOnly(): void
+    {
+        $logger = new Logger(['enabled' => true, 'path' => $this->logPath]);
+        $logger->log(new ThreatResult('xss', 'high', 'f', 'p', 'd'), ['ip' => '1.2.3.4']);
+
+        clearstatcache(true, $this->logPath);
+        $this->assertSame(0600, fileperms($this->logPath) & 0777);
+    }
+
     public function testLogSanitizesNewlines(): void
     {
         $logger = new Logger([

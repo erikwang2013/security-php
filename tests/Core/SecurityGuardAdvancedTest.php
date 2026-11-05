@@ -50,6 +50,22 @@ class SecurityGuardAdvancedTest extends TestCase
         $this->assertEmpty($threats, 'XFF client IP matching whitelist must skip detection');
     }
 
+    public function testSpoofedLeftmostXffCannotBypassWhitelist(): void
+    {
+        $this->config['trusted_proxies'] = ['10.0.0.1'];
+        $this->config['whitelist_ips'] = ['198.51.100.7'];
+        SecurityGuard::init($this->config);
+
+        // The client prepends a whitelisted address; the proxy appends the real
+        // client on the right. Only the rightmost untrusted hop is trustworthy.
+        $threats = SecurityGuard::guard(
+            ['x' => '<script>alert(1)</script>'],
+            ['ip' => '10.0.0.1', 'x_forwarded_for' => '198.51.100.7, 203.0.113.9'],
+        );
+
+        $this->assertNotEmpty($threats, 'A spoofed leftmost XFF entry must not whitelist the request');
+    }
+
     public function testTrustedProxyWithoutXffKeepsProxyIp(): void
     {
         $this->config['trusted_proxies'] = ['10.0.0.1'];
@@ -231,6 +247,19 @@ class SecurityGuardAdvancedTest extends TestCase
         $threats = SecurityGuard::guard(['x' => 'ok'], ['method' => 'POST']);
         $this->assertNotEmpty($threats);
         $this->assertSame('http_method', $threats[0]->type);
+    }
+
+    public function testScanBudgetBlocksOversizedTextBeforeRegexScan(): void
+    {
+        $this->config['detectors']['body_size']['max_scan_bytes'] = 100;
+        SecurityGuard::init($this->config);
+
+        $threats = SecurityGuard::guard(['q' => str_repeat('a', 200)]);
+
+        $this->assertNotEmpty($threats);
+        $this->assertSame('body_size', $threats[0]->type);
+        $this->assertSame(413, $threats[0]->httpStatus);
+        $this->assertStringContainsString('Scannable', $threats[0]->detail);
     }
 
     public function testBodySizeDetectorHonorsCustomMaxSize(): void

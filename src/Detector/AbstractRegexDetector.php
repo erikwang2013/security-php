@@ -77,7 +77,12 @@ abstract class AbstractRegexDetector implements DetectorInterface
                         continue;
                     }
                     if ($result === false) {
-                        $this->logInvalidPattern($pattern);
+                        // A backtrack-limit hit is a property of the subject,
+                        // not a broken pattern. Logging it let any large
+                        // payload flood the error log.
+                        if (preg_last_error() === PREG_INTERNAL_ERROR) {
+                            $this->logInvalidPattern($pattern);
+                        }
                         continue;
                     }
                     if ($result === 1) {

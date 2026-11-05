@@ -634,7 +634,7 @@ class IdentityTest extends TestCase
     public function testLockoutToleratesARecordWithoutLockedUntil(): void
     {
         $storage = new FileStorage(['path' => $this->storagePath]);
-        $storage->set('lock:u-legacy', ['failures' => []]);
+        $storage->set('ident:lock:' . hash('sha256', 'u-legacy'), ['failures' => []]);
         $lockout = new LoginLockout($storage, ['max_failures' => 5, 'window_seconds' => 900]);
 
         $warnings = [];
@@ -650,6 +650,68 @@ class IdentityTest extends TestCase
         }
 
         $this->assertSame([], $warnings, '旧格式记录不应产生 PHP 警告');
+    }
+
+    /**
+     * Two parallel guesses used to read the same counter and overwrite each
+     * other, so the lockout never reached max_failures.
+     */
+    public function testLockoutUsesAtomicUpdate(): void
+    {
+        $storage = new class implements StorageInterface {
+            public int $gets = 0;
+            private array $data = [];
+
+            public function get(string $key): mixed
+            {
+                $this->gets++;
+                return $this->data[$key] ?? null;
+            }
+
+            public function set(string $key, mixed $value): void
+            {
+                $this->data[$key] = $value;
+            }
+
+            public function update(string $key, callable $fn): mixed
+            {
+                $value = $fn($this->data[$key] ?? null);
+                $this->data[$key] = $value;
+                return $value;
+            }
+
+            public function delete(string $key): void
+            {
+                unset($this->data[$key]);
+            }
+
+            public function has(string $key): bool
+            {
+                return isset($this->data[$key]);
+            }
+
+            public function all(): array
+            {
+                return $this->data;
+            }
+
+            public function clear(): void
+            {
+                $this->data = [];
+            }
+        };
+
+        $lockout = new LoginLockout($storage, [
+            'max_failures' => 3,
+            'window_seconds' => 900,
+            'lock_seconds' => 60,
+        ]);
+
+        $this->assertNull($lockout->recordFailed('u-atomic'));
+        $this->assertNull($lockout->recordFailed('u-atomic'));
+        $this->assertNotNull($lockout->recordFailed('u-atomic'));
+        $this->assertSame(0, $storage->gets, 'recordFailed must use update(), not get()+set()');
+        $this->assertTrue($lockout->isLocked('u-atomic'));
     }
 
     /**
@@ -672,6 +734,14 @@ class IdentityTest extends TestCase
             {
                 $this->writes++;
                 $this->data[$key] = $value;
+            }
+
+            public function update(string $key, callable $fn): mixed
+            {
+                $this->writes++;
+                $value = $fn($this->data[$key] ?? null);
+                $this->data[$key] = $value;
+                return $value;
             }
 
             public function delete(string $key): void

@@ -72,6 +72,25 @@ class DetectorEdgeCasesTest extends TestCase
         @unlink($logFile);
     }
 
+    public function testRegexDetectorDoesNotLogBacktrackLimitAsInvalidPattern(): void
+    {
+        $logFile = sys_get_temp_dir() . '/sec_errlog_' . uniqid() . '.log';
+        $oldLog = ini_get('error_log');
+        ini_set('error_log', $logFile);
+        set_error_handler(static fn () => true, E_WARNING);
+        try {
+            $detector = new BacktrackLimitDetector();
+            $result = $detector->detect(['x' => str_repeat('select from ', 5000)]);
+        } finally {
+            restore_error_handler();
+            ini_set('error_log', $oldLog);
+        }
+
+        $this->assertEmpty($result);
+        $this->assertFalse(is_file($logFile), 'A backtrack-limit hit is not an invalid pattern');
+        @unlink($logFile);
+    }
+
     public function testRegexDetectorPriorityDefaultsToZero(): void
     {
         $this->assertSame(0, (new TruncTestDetector())->priority());
@@ -132,6 +151,15 @@ class DetectorEdgeCasesTest extends TestCase
         $result = $detector->detect(['x' => "{$header}.eyJhZG1pbiI6dHJ1ZX0.c2ln"]);
 
         $this->assertEmpty($result, 'JWT with undecodable header JSON must not trigger');
+    }
+
+    public function testJwtNonStringAlgAndKidAreIgnored(): void
+    {
+        $detector = new JwtAttackDetector();
+        $header = $this->b64('{"alg":{},"kid":[]}');
+        $result = $detector->detect(['x' => "{$header}.eyJ1c2VyIjoiYWRtaW4ifQ.sig"]);
+
+        $this->assertEmpty($result, 'Non-string alg/kid must not crash the detector');
     }
 
     public function testJwtUppercaseNoneAlgDetected(): void
@@ -454,6 +482,25 @@ class BadRegexDetector extends AbstractRegexDetector
         return [
             '/(unclosed/' => ['severity' => 'high', 'detail' => 'broken'],
             '/valid-marker/' => ['severity' => 'high', 'detail' => 'ok'],
+        ];
+    }
+}
+
+/**
+ * Detector whose pattern exhausts PCRE's backtrack limit on a padded subject.
+ */
+class BacktrackLimitDetector extends AbstractRegexDetector
+{
+    public function name(): string
+    {
+        return 'backtrack_limit';
+    }
+
+    protected function patterns(): array
+    {
+        return [
+            '/(?:^|\s)select\b[^;]*\bfrom\b[^;]*\bwhere\b/i'
+                => ['severity' => 'high', 'detail' => 'sql-ish'],
         ];
     }
 }

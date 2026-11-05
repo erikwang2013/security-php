@@ -49,35 +49,40 @@ final class LoginLockout
     {
         $key = $this->key($userId, $ip);
         $now = time();
+        $locked = false;
 
-        $record = $this->storage->get($key);
-        $record = is_array($record) ? $record : ['failures' => [], 'locked_until' => 0];
+        // update() is atomic, so parallel guesses cannot each read the same
+        // count and overwrite one another's increment.
+        $this->storage->update($key, function (mixed $record) use ($now, &$locked): array {
+            $record = is_array($record) ? $record : ['failures' => [], 'locked_until' => 0];
 
-        // ?? 0: a record written by an older version can lack the key, and a
-        // warning here becomes a 500 under Laravel's error handler
-        if ((int) ($record['locked_until'] ?? 0) > $now) {
-            return $this->locked($userId);
-        }
+            // ?? 0: a record written by an older version can lack the key, and a
+            // warning here becomes a 500 under Laravel's error handler
+            if ((int) ($record['locked_until'] ?? 0) > $now) {
+                $locked = true;
+                return $record;
+            }
 
-        // Failures outside the window have expired and must not re-lock
-        $failures = array_values(array_filter(
-            array_map('intval', $record['failures'] ?? []),
-            fn (int $ts) => $ts >= $now - $this->config['window_seconds'],
-        ));
-        $failures[] = $now;
-        $record['failures'] = $failures;
-        $record['locked_until'] = 0;
+            // Failures outside the window have expired and must not re-lock
+            $failures = array_values(array_filter(
+                array_map('intval', is_array($record['failures'] ?? null) ? $record['failures'] : []),
+                fn (int $ts) => $ts >= $now - $this->config['window_seconds'],
+            ));
+            $failures[] = $now;
+            $record['failures'] = $failures;
+            $record['locked_until'] = 0;
 
-        if (count($failures) >= $this->config['max_failures']) {
-            $record['locked_until'] = $now + $this->config['lock_seconds'];
-            // Clear so the window restarts cleanly once the lock expires
-            $record['failures'] = [];
-            $this->storage->set($key, $record);
-            return $this->locked($userId);
-        }
+            if (count($failures) >= $this->config['max_failures']) {
+                $record['locked_until'] = $now + $this->config['lock_seconds'];
+                // Clear so the window restarts cleanly once the lock expires
+                $record['failures'] = [];
+                $locked = true;
+            }
 
-        $this->storage->set($key, $record);
-        return null;
+            return $record;
+        });
+
+        return $locked ? $this->locked($userId) : null;
     }
 
     /**
@@ -87,7 +92,7 @@ final class LoginLockout
     public function isLocked(string $userId, ?string $ip = null): bool
     {
         $record = $this->storage->get($this->key($userId, $ip));
-        return is_array($record) && (int) $record['locked_until'] > time();
+        return is_array($record) && (int) ($record['locked_until'] ?? 0) > time();
     }
 
     private function key(string $userId, ?string $ip): string

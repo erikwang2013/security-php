@@ -28,6 +28,17 @@ class FileStorage implements StorageInterface
         $this->mutate(static fn (array $data) => [$key => $value] + $data);
     }
 
+    public function update(string $key, callable $fn): mixed
+    {
+        $result = null;
+        $this->mutate(static function (array $data) use ($key, $fn, &$result) {
+            $result = $fn($data[$key] ?? null);
+            $data[$key] = $result;
+            return $data;
+        });
+        return $result;
+    }
+
     public function delete(string $key): void
     {
         $this->mutate(static function (array $data) use ($key) {
@@ -63,7 +74,7 @@ class FileStorage implements StorageInterface
     {
         $dir = dirname($this->path);
         if (!is_dir($dir)) {
-            @mkdir($dir, 0755, true);
+            @mkdir($dir, 0700, true);
         }
 
         $fp = @fopen($this->path, 'c+');
@@ -71,6 +82,9 @@ class FileStorage implements StorageInterface
             self::reportFailure($this->path, 'open failed');
             return;
         }
+        // The store holds IPs, session fingerprints and login baselines; keep
+        // it unreadable by other local users on a shared host.
+        @chmod($this->path, 0600);
 
         if (flock($fp, LOCK_EX)) {
             $raw = stream_get_contents($fp);

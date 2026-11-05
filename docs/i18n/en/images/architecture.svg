@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 850" width="1000" height="850"
-     font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif"
+     font-family="'Noto Sans SC', 'Noto Sans CJK SC', 'Source Han Sans SC', 'WenQuanYi Micro Hei', sans-serif"
      role="img" aria-labelledby="archTitle archDesc">
   <title id="archTitle">Security PHP Architecture</title>
   <desc id="archDesc">The entry layer (six framework adapters / global function / manual call) feeds the SecurityGuard facade. The facade runs whitelist checks, flattening, the regex detector chain, an encoding normalization rescan and identity checks, then hands results to Logger and IpBlacklist before returning a pass or block response. Browser requests receive the Shieldy HTML block page.</desc>

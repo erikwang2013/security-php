@@ -40,6 +40,36 @@ class RedisStorage implements StorageInterface
         $this->redis->set($this->prefix . $key, $encoded !== false ? $encoded : (string) $value);
     }
 
+    public function update(string $key, callable $fn): mixed
+    {
+        $full = $this->prefix . $key;
+        // WATCH/EXEC retries on a concurrent write, so the counter is not lost.
+        for ($attempt = 0; $attempt < 10; $attempt++) {
+            $this->redis->watch($full);
+            try {
+                $value = $fn(self::decode($this->redis->get($full)));
+                $encoded = json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+                $this->redis->multi();
+                $this->redis->set($full, $encoded !== false ? $encoded : (string) $value);
+                if ($this->redis->exec() !== false) {
+                    return $value;
+                }
+            } catch (\Throwable $e) {
+                try {
+                    $this->redis->unwatch();
+                } catch (\Throwable) {
+                    // Keep the original exception.
+                }
+                throw $e;
+            }
+        }
+
+        // Heavy contention: keep the security check working rather than fail.
+        $value = $fn($this->get($key));
+        $this->set($key, $value);
+        return $value;
+    }
+
     public function delete(string $key): void
     {
         $this->redis->del($this->prefix . $key);

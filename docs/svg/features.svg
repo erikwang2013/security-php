@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 780" width="1040" height="780"
-     font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif"
+     font-family="'Noto Sans SC', 'Noto Sans CJK SC', 'Source Han Sans SC', 'WenQuanYi Micro Hei', sans-serif"
      role="img" aria-labelledby="featTitle featDesc">
   <title id="featTitle">Security PHP 功能设计</title>
   <desc id="featDesc">31 个链内检测器按注入、协议与请求、HTTP 协议层、数据与序列化、文件与敏感数据五组划分，另有 5 项链外检测（4 项身份校验 + IP 升级黑名单），底部为编码归一化、安全响应头、日志、存储等横切能力。</desc>

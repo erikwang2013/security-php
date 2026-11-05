@@ -67,6 +67,27 @@ class StorageTest extends TestCase
         $this->assertFileDoesNotExist($default);
     }
 
+    public function testFileStorageUpdateIsReadModifyWrite(): void
+    {
+        $path = $this->tmpDir . '/update.json';
+        $s = new FileStorage(['path' => $path]);
+        $s->set('n', 1);
+
+        $this->assertSame(2, $s->update('n', static fn ($v) => $v + 1));
+        $this->assertSame(2, $s->get('n'));
+        $this->assertSame(1, $s->update('missing', static fn ($v) => ($v ?? 0) + 1));
+    }
+
+    public function testFileStorageIsOwnerReadableOnly(): void
+    {
+        $path = $this->tmpDir . '/private.json';
+        $s = new FileStorage(['path' => $path]);
+        $s->set('key', 'value');
+
+        clearstatcache(true, $path);
+        $this->assertSame(0600, fileperms($path) & 0777);
+    }
+
     public function testFileStorageCreatesMissingDirectory(): void
     {
         $s = new FileStorage(['path' => $this->tmpDir . '/nested/dir/store.json']);
@@ -75,6 +96,26 @@ class StorageTest extends TestCase
     }
 
     // ──────────────── CacheStorage ────────────────
+
+    public function testCacheStorageUpdateIsReadModifyWrite(): void
+    {
+        $s = new CacheStorage(['path' => $this->tmpDir, 'prefix' => 'p_']);
+        $s->set('n', 1);
+
+        $this->assertSame(2, $s->update('n', static fn ($v) => $v + 1));
+        $this->assertSame(2, $s->get('n'));
+    }
+
+    public function testCacheStorageFilesAreOwnerReadableOnly(): void
+    {
+        $s = new CacheStorage(['path' => $this->tmpDir, 'prefix' => 'p_']);
+        $s->set('key', 'value');
+
+        $files = glob($this->tmpDir . '/security_cache/p_*') ?: [];
+        $this->assertNotEmpty($files);
+        clearstatcache();
+        $this->assertSame(0600, fileperms($files[0]) & 0777);
+    }
 
     public function testCacheStorageExpiredEntryIsDropped(): void
     {
@@ -156,6 +197,27 @@ class StorageTest extends TestCase
 
             $s->clear();
             $this->assertEmpty($s->all());
+        } finally {
+            $s->clear();
+        }
+    }
+
+    public function testRedisStorageUpdateIsReadModifyWrite(): void
+    {
+        $redis = $this->redis();
+        if ($redis === null) {
+            $this->markTestSkipped('Redis server not available at 127.0.0.1:6379');
+        }
+
+        $prefix = 'sec_test_' . uniqid() . ':';
+        $s = new RedisStorage($redis, $prefix);
+        $s->clear();
+
+        try {
+            $s->set('n', 1);
+            $this->assertSame(2, $s->update('n', static fn ($v) => $v + 1));
+            $this->assertSame(2, $s->get('n'));
+            $this->assertSame(1, $s->update('missing', static fn ($v) => ($v ?? 0) + 1));
         } finally {
             $s->clear();
         }

@@ -503,6 +503,18 @@ class AllDetectorsTest extends TestCase
         $this->assertEmpty($result);
     }
 
+    public function testCsrfOriginDetectorBlocksNullOrigin(): void
+    {
+        $detector = new CsrfOriginDetector();
+        $result = $detector->detect([
+            '_server.HTTP_ORIGIN' => 'null',
+            '_server.HTTP_HOST' => 'mysite.com',
+        ]);
+
+        $this->assertNotEmpty($result, 'Origin: null (sandboxed iframe) must not pass as same-origin');
+        $this->assertSame('csrf_origin', $result[0]->type);
+    }
+
     public function testCsrfOriginDetectorAllowsSameOriginWithPort(): void
     {
         $detector = new CsrfOriginDetector();

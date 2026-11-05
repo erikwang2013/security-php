@@ -236,6 +236,9 @@ return [
             'enabled' => true,
             'mode'    => 'block',
             'max_size' => 10485760, // 10 MB
+            // 参与正则扫描的文本总字节上限；body_size 为 block 时，超过直接
+            // 按 body_size 拦截，避免超长文本耗尽 CPU。上传文件内容不计入。0 = 不限制。
+            'max_scan_bytes' => 2097152, // 2 MB
         ],
 
         // Content-Type 校验

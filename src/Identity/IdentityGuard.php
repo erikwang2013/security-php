@@ -100,11 +100,6 @@ final class IdentityGuard
         return $this->tamper->sign($fields, $ttl);
     }
 
-    public function verifyFields(array $flatData): ?ThreatResult
-    {
-        return $this->on('data_tamper') ? $this->tamper->verify($flatData) : null;
-    }
-
     private function on(string $type): bool
     {
         return !empty($this->detectors[$type]['enabled']);

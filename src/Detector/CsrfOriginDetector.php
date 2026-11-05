@@ -37,9 +37,6 @@ class CsrfOriginDetector implements DetectorInterface
         }
 
         $originHost = parse_url($origin, PHP_URL_HOST);
-        if ($originHost === false || $originHost === null) {
-            return [];
-        }
 
         // HTTP_HOST includes the port for non-default ports; Origin's host
         // parsed via PHP_URL_HOST does not. Strip the port from Host too so
@@ -49,17 +46,21 @@ class CsrfOriginDetector implements DetectorInterface
             $hostName = $host;
         }
 
-        $allowed = SecurityGuard::detectorOption('csrf_origin', 'allowed_origins', null);
-        if (is_array($allowed)) {
-            foreach ($allowed as $allowedOrigin) {
-                if (strtolower($originHost) === strtolower($allowedOrigin)) {
-                    return [];
+        // An unparsable origin ("null" from a sandboxed iframe, a malformed
+        // URL) cannot match Host. Treating it as safe is a CSRF bypass.
+        if (is_string($originHost) && $originHost !== '') {
+            $allowed = SecurityGuard::detectorOption('csrf_origin', 'allowed_origins', null);
+            if (is_array($allowed)) {
+                foreach ($allowed as $allowedOrigin) {
+                    if (strtolower($originHost) === strtolower((string) $allowedOrigin)) {
+                        return [];
+                    }
                 }
             }
-        }
 
-        if (strtolower($originHost) === strtolower($hostName)) {
-            return [];
+            if (strtolower($originHost) === strtolower($hostName)) {
+                return [];
+            }
         }
 
         return [new ThreatResult(
