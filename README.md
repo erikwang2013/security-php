@@ -470,7 +470,7 @@ if (!empty($threats) && SecurityGuard::shouldBlock($threats)) {
 ],
 ```
 
-正则检测器只看原始值，攻击者把载荷编码一次（`%3Cscript%3E`）、双重编码（`%2527`），或换个形态（全角 `Ｓｅｌｅｃｔ`、HTML 实体 `&#60;script&#62;` 与具名写法 `&lt;script&gt;`）就能绕过。开启后，携带编码信号的值会额外解码一次，**解码结果与原值都参与扫描**，命中时日志 `detail` 标注 `[decoded:xxx]`。
+正则检测器只看原始值，攻击者把载荷编码一次（`%3Cscript%3E`）、双重编码（`%2527`），或换个形态（全角 `Ｓｅｌｅｃｔ`、HTML 实体 `&#60;script&#62;` 与具名写法 `&lt;script&gt;`）就能绕过。开启后，携带编码信号的值会逐层解码（最多 3 层，支持全角 + URL + HTML 实体混合叠加），**各层解码结果与原值都参与扫描**，命中时日志 `detail` 标注 `[decoded:xxx]`。
 
 每种变体都先做廉价预检（值里没有 `%` 就绝不调用 `urldecode`），所以没有编码的请求不产生额外开销。**代价**：含 `%` 的合法文本（带 URL 的表单、搜索词）解码后可能新增命中，高误报检测器建议保持 `log` 模式。
 
@@ -625,7 +625,7 @@ security-php/
 │   └── Yii3/SecurityMiddleware.php       #   PSR-15 / PSR-17，容器注入工厂
 ├── config/security.php                   # 默认配置（每项均有注释说明）
 ├── prepend.php                           # auto_prepend_file 入口：每请求先扫一遍，应用代码零改动
-├── tests/                                # 469 个测试、32869 条断言
+├── tests/                                # 489 个测试、34932 条断言
 │   ├── Core/                             #   门面 / 检测链 / 存储 / 日志 / 身份 / 拦截页 / 原生安装 / 特性
 │   ├── Detector/                         #   全检测器回归 + 边界用例
 │   └── Middleware/                       #   六个框架适配器端到端
@@ -775,7 +775,7 @@ class XssDetector extends AbstractRegexDetector
 | IP 攻击升级黑名单 | IpBlacklist | 窗口内攻击计数、自动封禁，可插拔存储后端（File/Redis/Cache），flock 原子写入（File 模式）；窗口过期且未达阈值的条目即删，生效中的封禁不被新窗口重置 |
 | 凭据脱敏 | IdentityGuard | 会话 ID / token 只以 `sha256` 哈希落盘，日志里只出现 `#` + 哈希前 8 位，明文永不写存储与日志 |
 | 签名密钥不落库 | config | `signing_key` 取自 `getenv('SECURITY_SIGNING_KEY')`，密钥不进版本库；未配置时篡改检测静默禁用 |
-| 编码归一化扫描 | NormalizationScanner | URL / 双重编码、全角、HTML 实体（含 `&lt;` 具名形式）各解一次后重扫，命中标注 `[decoded:xxx]`；廉价预检（看 `%` / 看 `&`）确保无编码请求零开销 |
+| 编码归一化扫描 | NormalizationScanner | URL / 双重编码、全角、HTML 实体（含 `&lt;` 具名形式）逐层解码（最多 3 层，支持组合叠加）后重扫，命中标注 `[decoded:xxx]`；廉价预检（看 `%` / 看 `&`）确保无编码请求零开销 |
 | 状态读取加锁 | FileStorage | 写持排他锁、读持共享锁：写方会截断文件，无锁读能读到「空状态」，而所有调用方都把它当成"还没绑定过" —— 那正是会话劫持漏报的成因 |
 | IPv4-mapped IPv6 | IpPrefix | `::ffff:203.0.113.5` 按 IPv4 掩码，否则双栈/Swoole 下所有客户端都会被归一成同一个 `::/64`，会话指纹里的 IP 因子形同失效 |
 | 黑名单条目回收 | IpBlacklist | 窗口过期且未达阈值的计数条目即时删除（否则攻击者轮换 IP 即可无限撑大存储）；仍在生效的封禁不会被窗口滚动清掉；存储里读到非数组一律按「无记录」处理，不当作封禁 |
@@ -879,7 +879,7 @@ vendor/bin/phpunit
 ```
 
 ```
-OK (465 tests, 32688 assertions)
+OK (489 tests, 34932 assertions)
 ```
 
 ## License
