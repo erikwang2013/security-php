@@ -33,20 +33,7 @@ class SecurityMiddleware implements MiddlewareInterface
 
         $cookies = $request->cookie() ?? [];
 
-        $files = [];
-        foreach ($request->file() ?? [] as $key => $file) {
-            if ($file instanceof \Webman\Http\UploadFile) {
-                $files[$key] = [
-                    'name'     => $file->getUploadName() ?? '',
-                    'tmp_name' => $file->getUploadTmpPath() ?? '',
-                ];
-            } elseif (is_array($file) && isset($file['tmp_name'], $file['name'])) {
-                $files[$key] = [
-                    'name'     => $file['name'],
-                    'tmp_name' => $file['tmp_name'],
-                ];
-            }
-        }
+        $files = $this->extractFiles($request->file() ?? []);
 
         // Every source keeps its value in the scan even when the names collide.
         $data = SecurityGuard::mergeRequestSources([
@@ -100,5 +87,31 @@ class SecurityMiddleware implements MiddlewareInterface
             $response = $response->withHeader($name, $value);
         }
         return $response;
+    }
+
+    /**
+     * Normalize single, multi-file (photos[]) and $_FILES-shaped entries.
+     */
+    private function extractFiles(array $files): array
+    {
+        $out = [];
+        foreach ($files as $key => $file) {
+            if ($file instanceof \Webman\Http\UploadFile) {
+                $out[$key] = [
+                    'name'     => $file->getUploadName() ?? '',
+                    'tmp_name' => $file->getUploadTmpPath() ?? '',
+                ];
+            } elseif (is_array($file)) {
+                if (isset($file['tmp_name'], $file['name'])) {
+                    $out[$key] = [
+                        'name'     => $file['name'],
+                        'tmp_name' => $file['tmp_name'],
+                    ];
+                } else {
+                    $out[$key] = $this->extractFiles($file);
+                }
+            }
+        }
+        return $out;
     }
 }

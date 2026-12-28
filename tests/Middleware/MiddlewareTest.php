@@ -322,6 +322,23 @@ namespace Erikwang2013\Security\Tests\Middleware {
             $this->assertTrue($this->yii2Request($app), 'Cookie payload shadowed by ?evil=1 must still be scanned');
         }
 
+        public function testYii2BootstrapReadsCookieValuesForSessionIdentity(): void
+        {
+            $store = sys_get_temp_dir() . '/security_storage.json';
+            @unlink($store);
+            $app = $this->yii2App(cookies: ['laravel_session' => 'sess-yii2'], ip: '203.0.113.56');
+
+            $this->assertFalse($this->yii2Request($app));
+
+            $data = json_decode((string) @file_get_contents($store), true);
+            $this->assertIsArray($data, 'Session baseline must be stored');
+            $this->assertArrayHasKey(
+                'ident:sess:' . hash('sha256', 'sess-yii2'),
+                $data,
+                'Cookie object values must reach the session fingerprint'
+            );
+        }
+
         public function testYii2BootstrapSurvivesUnparsableBodyAndUrl(): void
         {
             // getBodyParams() throws on malformed JSON and getPathInfo() when
@@ -443,6 +460,59 @@ namespace Erikwang2013\Security\Tests\Middleware {
             $response = ($this->yii3Middleware())->process($request, new PsrTestHandler());
 
             $this->assertSame(403, $response->getStatusCode(), 'Cookie payload shadowed by ?evil=1 must still be scanned');
+        }
+
+        public function testMiddlewareBlocksNestedMultiFileUploads(): void
+        {
+            $response = (new LaravelMiddleware())->handle(
+                new \Illuminate\Http\Request(
+                    input: ['title' => 'safe'],
+                    files: ['photos' => [new \Illuminate\Http\UploadedFile('shell.php', '/tmp/phpX')]],
+                    server: ['REMOTE_ADDR' => '203.0.113.70'],
+                ),
+                fn () => new FakeResponse('', 200, []),
+            );
+            $this->assertSame(403, $response->getStatusCode(), 'Laravel multi-file upload');
+
+            $response = (new WebmanMiddleware())->process(
+                new \Webman\Http\Request(
+                    post: ['title' => 'safe'],
+                    files: ['photos' => [new \Webman\Http\UploadFile('shell.php', '/tmp/phpX')]],
+                    realIp: '203.0.113.71',
+                ),
+                fn () => new \Webman\Http\Response(200, [], 'NEXT'),
+            );
+            $this->assertSame(403, $response->getStatusCode(), 'Webman multi-file upload');
+
+            $response = (new ThinkphpMiddleware())->handle(
+                new \think\Request(
+                    param: ['title' => 'safe'],
+                    files: ['photos' => [new \think\File('shell.php', '/tmp/phpX')]],
+                    ip: '203.0.113.72',
+                ),
+                fn () => new \think\Response('NEXT', '', 200),
+            );
+            $this->assertSame(403, $response->getCode(), 'ThinkPHP multi-file upload');
+
+            $response = (new HyperfMiddleware())->process(
+                new PsrTestRequest(
+                    body: ['title' => 'safe'],
+                    files: ['photos' => [new \Hyperf\HttpMessage\Upload\UploadedFile('shell.php')]],
+                    server: ['remote_addr' => '203.0.113.73'],
+                ),
+                new PsrTestHandler(),
+            );
+            $this->assertSame(403, $response->getStatusCode(), 'Hyperf multi-file upload');
+
+            $response = ($this->yii3Middleware())->process(
+                new PsrTestRequest(
+                    body: ['title' => 'safe'],
+                    files: ['photos' => [new PsrTestUpload('shell.php')]],
+                    server: ['remote_addr' => '203.0.113.74'],
+                ),
+                new PsrTestHandler(),
+            );
+            $this->assertSame(403, $response->getStatusCode(), 'Yii3 multi-file upload');
         }
 
         /** One stub satisfies both PSR-17 interfaces the container would inject */
@@ -914,10 +984,29 @@ namespace yii\web {
         }
     }
 
+    if (!class_exists(Cookie::class)) {
+        class Cookie
+        {
+            public function __construct(public mixed $value = null) {}
+        }
+    }
+
     if (!class_exists(CookieCollection::class)) {
         class CookieCollection
         {
-            public function __construct(private array $cookies = []) {}
+            /** @var array<string, Cookie> */
+            private array $cookies = [];
+
+            /**
+             * Mirrors the real Yii2 collection: toArray() returns Cookie
+             * objects keyed by name, not raw values.
+             */
+            public function __construct(array $cookies = [])
+            {
+                foreach ($cookies as $name => $cookie) {
+                    $this->cookies[(string) $name] = $cookie instanceof Cookie ? $cookie : new Cookie($cookie);
+                }
+            }
 
             public function toArray(): array { return $this->cookies; }
         }

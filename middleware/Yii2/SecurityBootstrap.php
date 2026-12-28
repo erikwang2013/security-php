@@ -51,7 +51,7 @@ class SecurityBootstrap implements BootstrapInterface
         self::initOnce($app);
 
         $request = $app->getRequest();
-        $cookies = $request->getCookies()->toArray();
+        $cookies = self::cookieValues($request);
 
         // Every source keeps its value in the scan even when the names collide.
         $data = SecurityGuard::mergeRequestSources([
@@ -113,6 +113,25 @@ class SecurityBootstrap implements BootstrapInterface
         }
 
         $app->end();
+    }
+
+    /**
+     * CookieCollection::toArray() returns yii\web\Cookie objects keyed by
+     * name, not raw values: passing objects through would hide every cookie
+     * from both the body scan and the session fingerprint.
+     *
+     * @return array<string, string>
+     */
+    private static function cookieValues(Request $request): array
+    {
+        $cookies = [];
+        foreach ($request->getCookies()->toArray() as $name => $cookie) {
+            $value = is_object($cookie) && isset($cookie->value) ? $cookie->value : $cookie;
+            if (is_scalar($value)) {
+                $cookies[(string) $name] = (string) $value;
+            }
+        }
+        return $cookies;
     }
 
     private static function applySecurityHeaders(WebApplication $app): void

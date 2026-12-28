@@ -57,15 +57,7 @@ class SecurityMiddleware implements MiddlewareInterface
 
         $cookies = $request->getCookieParams();
 
-        $files = [];
-        foreach ($request->getUploadedFiles() as $key => $file) {
-            if ($file instanceof UploadedFileInterface) {
-                $files[$key] = [
-                    'name'     => $file->getClientFilename() ?? '',
-                    'tmp_name' => $file->getStream()->getMetadata('uri') ?? '',
-                ];
-            }
-        }
+        $files = $this->extractFiles($request->getUploadedFiles());
 
         // Every source keeps its value in the scan even when the names collide.
         // getParsedBody() is null until a body parser ran — without
@@ -124,5 +116,22 @@ class SecurityMiddleware implements MiddlewareInterface
             $response = $response->withHeader($name, $value);
         }
         return $response;
+    }
+
+    private function extractFiles(array $files): array
+    {
+        $out = [];
+        foreach ($files as $key => $file) {
+            if ($file instanceof UploadedFileInterface) {
+                $out[$key] = [
+                    'name'     => $file->getClientFilename() ?? '',
+                    'tmp_name' => $file->getStream()->getMetadata('uri') ?? '',
+                ];
+            } elseif (is_array($file)) {
+                // PSR-7 keeps multi-file fields (photos[]) as nested arrays
+                $out[$key] = $this->extractFiles($file);
+            }
+        }
+        return $out;
     }
 }

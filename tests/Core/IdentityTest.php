@@ -144,6 +144,31 @@ class IdentityTest extends TestCase
         $this->assertSame(401, $threat->httpStatus);
     }
 
+    public function testSessionBaselinePersistsWithInvalidUtf8UserAgent(): void
+    {
+        $this->boot();
+        $cookies = ['laravel_session' => 'sess-utf8'];
+        $badUa = "Mozilla/5.0 \xFF";
+
+        $this->assertSame([], $this->identityTypes(
+            SecurityGuard::guard([], $this->meta(['cookies' => $cookies, 'user_agent' => $badUa]))
+        ));
+
+        // The first request must have persisted its baseline; a write failure
+        // silently turned the next request into a fresh baseline instead.
+        $this->assertStringContainsString(
+            hash('sha256', 'sess-utf8'),
+            $this->storedRaw(),
+            'Session baseline must persist even when the UA contains invalid UTF-8'
+        );
+
+        $threat = $this->identityThreat(
+            SecurityGuard::guard([], $this->meta(['cookies' => $cookies, 'user_agent' => 'curl/8']))
+        );
+        $this->assertNotNull($threat);
+        $this->assertSame('session_hijack', $threat->type);
+    }
+
     public function testSameSubnetIsNotALocationChange(): void
     {
         $this->boot();

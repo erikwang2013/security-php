@@ -23,7 +23,7 @@ class SecurityMiddleware
         $data = SecurityGuard::mergeRequestSources([
             'cookie' => $cookies,
             'all'    => $request->all(),
-            'file'   => $this->extractFiles($request),
+            'file'   => $this->extractFiles($request->allFiles()),
         ]);
 
         $meta = [
@@ -72,17 +72,20 @@ class SecurityMiddleware
         return $response;
     }
 
-    private function extractFiles(Request $request): array
+    private function extractFiles(array $files): array
     {
-        $files = [];
-        foreach ($request->allFiles() as $key => $file) {
+        $out = [];
+        foreach ($files as $key => $file) {
             if ($file instanceof \Illuminate\Http\UploadedFile) {
-                $files[$key] = [
+                $out[$key] = [
                     'name'     => $file->getClientOriginalName(),
                     'tmp_name' => $file->getPathname(),
                 ];
+            } elseif (is_array($file)) {
+                // allFiles() keeps multi-file fields (photos[]) as arrays
+                $out[$key] = $this->extractFiles($file);
             }
         }
-        return $files;
+        return $out;
     }
 }

@@ -313,6 +313,37 @@ class SecurityGuardAdvancedTest extends TestCase
         $blacklist->reset();
     }
 
+    public function testReinitClearsStaleBlacklistAndIdentityState(): void
+    {
+        $path = sys_get_temp_dir() . '/sec_guard_reinit_' . uniqid() . '.json';
+        $this->config['storage'] = ['instance' => new FileStorage(['path' => $path])];
+        $this->config['signing_key'] = 'test-key-12345';
+        $this->config['identity']['tamper']['protected_fields'] = ['order.price'];
+        SecurityGuard::init($this->config);
+
+        $blacklist = SecurityGuard::getIpBlacklist();
+        $this->assertNotNull($blacklist);
+        for ($i = 0; $i < 5; $i++) {
+            $blacklist->record('198.51.100.77');
+        }
+        $this->assertNotEmpty(SecurityGuard::guard(['x' => 'ok'], ['ip' => '198.51.100.77']));
+        $this->assertNotSame('', SecurityGuard::signFields(['order.price' => '100']));
+
+        $this->config['ip_blacklist']['enabled'] = false;
+        $this->config['identity']['enabled'] = false;
+        SecurityGuard::init($this->config);
+
+        try {
+            $this->assertNull(SecurityGuard::getIpBlacklist());
+            $this->assertSame('', SecurityGuard::signFields(['order.price' => '100']));
+            $this->assertSame([], SecurityGuard::guard(['x' => 'ok'], ['ip' => '198.51.100.77']),
+                'A disabled blacklist must not keep blocking from the previous init()');
+        } finally {
+            SecurityGuard::reset();
+            @unlink($path);
+        }
+    }
+
     public function testStorageTypeCacheIsUsed(): void
     {
         $dir = sys_get_temp_dir() . '/sec_guard_cache_' . uniqid();

@@ -71,27 +71,105 @@ final class NormalizationScanner
     private static function variants(string $value, array $config): array
     {
         $out = [];
+        $seen = [$value => true];
 
         // The fullwidth-normalized form joins the raw value as a second base,
         // so a fullwidth-encoded payload (％3Cscript％3E) is caught too and not
         // just fullwidth letters like Ｓｅｌｅｃｔ
-        $bases = [$value];
+        $bases = [['raw', $value]];
         if (!empty($config['fullwidth'])
             && preg_match('/[\x{FF01}-\x{FF5E}\x{FF60}]/u', $value) === 1) {
             $normalized = self::fullwidthToAscii($value);
             if ($normalized !== $value && $normalized !== '') {
                 $out['fullwidth'] = $normalized;
-                $bases[] = $normalized;
+                $seen[$normalized] = true;
+                $bases[] = ['fullwidth', $normalized];
             }
         }
 
-        foreach ($bases as $base) {
+        foreach ($bases as [$baseName, $base]) {
             foreach (self::encodingVariants($base, $config) as $variant => $decoded) {
-                $out[$variant] ??= $decoded; // the less-transformed base wins
+                if (!isset($out[$variant])) {
+                    $out[$variant] = $decoded;
+                    $seen[$decoded] = true;
+                } elseif ($out[$variant] !== $decoded) {
+                    // The raw base already claimed this label with a different
+                    // value (e.g. `<ｓｃｒｉｐｔ>` vs `<script>`): keep both.
+                    $alt = $baseName === 'fullwidth' ? 'fullwidth+' . $variant : $variant . '+' . $baseName;
+                    if (!isset($out[$alt]) && !isset($seen[$decoded])) {
+                        $out[$alt] = $decoded;
+                        $seen[$decoded] = true;
+                    }
+                }
             }
+        }
+
+        // Encodings stacked on top of each other (entity+url, fullwidth+entity,
+        // url+fullwidth, ...). Bounded passes over the values found above; the
+        // `seen` map keeps a pathological value from multiplying variants.
+        $transforms = self::transforms($config);
+        $frontier = $out;
+        for ($depth = 0; $depth < 3 && $frontier !== []; $depth++) {
+            $nextFrontier = [];
+            foreach ($frontier as $label => $current) {
+                foreach ($transforms as $name => $transform) {
+                    $decoded = $transform($current);
+                    if ($decoded === null || isset($seen[$decoded])) {
+                        continue;
+                    }
+                    $nextLabel = $label . '+' . $name;
+                    if (isset($out[$nextLabel])) {
+                        continue;
+                    }
+                    $out[$nextLabel] = $decoded;
+                    $seen[$decoded] = true;
+                    $nextFrontier[$nextLabel] = $decoded;
+                }
+            }
+            $frontier = $nextFrontier;
         }
 
         return $out;
+    }
+
+    /**
+     * @return array<string, callable(string): ?string>
+     */
+    private static function transforms(array $config): array
+    {
+        $transforms = [];
+
+        if (!empty($config['fullwidth'])) {
+            $transforms['fullwidth'] = static function (string $value): ?string {
+                if (preg_match('/[\x{FF01}-\x{FF5E}\x{FF60}]/u', $value) !== 1) {
+                    return null;
+                }
+                $normalized = self::fullwidthToAscii($value);
+                return $normalized !== $value && $normalized !== '' ? $normalized : null;
+            };
+        }
+
+        if (!empty($config['urldecode'])) {
+            $transforms['urldecode'] = static function (string $value): ?string {
+                if (!str_contains($value, '%')) {
+                    return null;
+                }
+                $decoded = urldecode($value);
+                return $decoded !== $value && $decoded !== '' ? $decoded : null;
+            };
+        }
+
+        if (!empty($config['entities'])) {
+            $transforms['entities'] = static function (string $value): ?string {
+                if (!str_contains($value, '&')) {
+                    return null;
+                }
+                $decoded = html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                return $decoded !== $value && $decoded !== '' ? $decoded : null;
+            };
+        }
+
+        return $transforms;
     }
 
     /**

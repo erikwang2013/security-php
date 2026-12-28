@@ -80,11 +80,19 @@ class DnsRebindingDetector extends AbstractRegexDetector
         } else {
             $host = explode(':', $host)[0];
         }
+        // Hostnames are case-insensitive and a trailing dot is the same name:
+        // `localhost.` and `127.0.0.1.` must not slip past the checks below.
+        $host = rtrim(strtolower($host), '.');
 
         if ($host === 'localhost' || $host === '0.0.0.0' || $host === '::1') {
             return 'critical';
         }
         if (filter_var($host, FILTER_VALIDATE_IP) === false) {
+            // Numeric shorthand (127.1, 2130706433, 0x7f000001) is resolved as
+            // an IPv4 address by browsers and inet_aton.
+            if (preg_match('/^(?:\d+|0x[0-9a-f]+)(?:\.(?:\d+|0x[0-9a-f]+)){0,3}$/i', $host) === 1) {
+                return 'critical';
+            }
             // Single-label hostname has no public TLD — DNS rebinding / SSRF vector
             return strpos($host, '.') === false ? 'medium' : null;
         }

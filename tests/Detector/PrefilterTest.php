@@ -48,7 +48,6 @@ class PrefilterTest extends TestCase
     private static function patternsOf(string $class): array
     {
         $method = new \ReflectionMethod($class, 'patterns');
-        $method->setAccessible(true);
         return $method->invoke(new $class());
     }
 

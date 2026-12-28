@@ -18,7 +18,7 @@ class OpenRedirectDetector extends AbstractRegexDetector
     protected function patterns(): array
     {
         return [
-            '/^\s*\/\/\w+\.[a-z]{2,}/i' => ['severity' => 'high',     'detail' => 'Protocol-relative URL redirect (//domain)'],
+            '/^\s*\/\/(?:[^\s\/@]+@)*[\w-]+(?:\.[\w-]+)+/i' => ['severity' => 'high',     'detail' => 'Protocol-relative URL redirect (//domain)'],
             '/^https?:\/\/(?:[^\/]+\/)*@/i'
                                                 => ['severity' => 'high',     'detail' => 'User-info redirect (URL credentials)'],
             '/^\s*javascript\s*:(?!\s*(?-i:[A-Z]))/i'
@@ -31,7 +31,7 @@ class OpenRedirectDetector extends AbstractRegexDetector
             '/https?:\/\/(?:[^\/]+)@[^\/]+\.[a-z]{2,}/i'
                                                 => ['severity' => 'high',     'detail' => 'Absolute URL with embedded credentials'],
             '/^\s*\\\\\w+\.[a-z]{2,}/i' => ['severity' => 'high',     'detail' => 'Backslash-prefixed redirect (\\domain)'],
-            '/^\s*%2[fF]%2[fF]\w+\.[a-z]{2,}/i'
+            '/^\s*%2[fF]%2[fF](?:[^\s\/@%]+@)*[\w-]+(?:\.[\w-]+)+/i'
                                                 => ['severity' => 'high',     'detail' => 'Encoded protocol-relative redirect'],
         ];
     }

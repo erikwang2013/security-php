@@ -524,4 +524,38 @@ class AllDetectorsTest extends TestCase
         ]);
         $this->assertEmpty($result, 'Same origin with non-default port should NOT be flagged');
     }
+
+    public function testCsrfOriginDetectorBlocksMismatchedPortsOnSameHost(): void
+    {
+        $detector = new CsrfOriginDetector();
+
+        $result = $detector->detect([
+            '_server.HTTP_ORIGIN' => 'http://example.com:3000',
+            '_server.HTTP_HOST' => 'example.com:8000',
+        ]);
+        $this->assertNotEmpty($result, 'Same hostname on different ports is cross-origin');
+        $this->assertSame('csrf_origin', $result[0]->type);
+
+        $this->assertEmpty($detector->detect([
+            '_server.HTTP_ORIGIN' => 'https://example.com:443',
+            '_server.HTTP_HOST' => 'example.com',
+        ]));
+        $this->assertEmpty($detector->detect([
+            '_server.HTTP_ORIGIN' => 'https://example.com',
+            '_server.HTTP_HOST' => 'example.com:443',
+        ]));
+        $this->assertNotEmpty($detector->detect([
+            '_server.HTTP_ORIGIN' => 'http://example.com:3000',
+            '_server.HTTP_HOST' => 'example.com',
+        ]), 'Implicit default port (80) must not match an origin on :3000');
+    }
+
+    public function testOpenRedirectDetectorBlocksHyphenAndUserInfoProtocolRelativeUrls(): void
+    {
+        $detector = new OpenRedirectDetector();
+
+        foreach (['//evil-site.com/x', '//user@evil.com', '%2f%2fevil-site.com', '//127.0.0.1/x'] as $url) {
+            $this->assertNotEmpty($detector->detect(['redirect' => $url]), "Redirect {$url} must be flagged");
+        }
+    }
 }
