@@ -29,6 +29,14 @@ class SecurityGuard
      */
     public static function init(array $config): void
     {
+        // Re-initializing with a different config must not keep stale state
+        // from the previous one (a disabled blacklist/identity would survive).
+        self::$chain = null;
+        self::$logger = null;
+        self::$ipBlacklist = null;
+        self::$storage = null;
+        self::$identity = null;
+
         self::$config = $config;
         self::$whitelistFields = array_flip($config['whitelist_fields'] ?? []);
 
@@ -560,7 +568,7 @@ class SecurityGuard
                     $flat[self::uniqueKey($flat, $nk)] = $nv;
                 }
                 // Also keep a JSON representation for scanning (catches array-based attacks)
-                $encoded = json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+                $encoded = json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
                 if ($encoded !== false) {
                     $flat[$path] = $encoded;
                 }

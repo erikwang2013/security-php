@@ -32,15 +32,7 @@ class SecurityMiddleware
 
         $cookies = $request->cookie() ?? [];
 
-        $files = [];
-        foreach ($request->file() ?? [] as $key => $file) {
-            if ($file instanceof \think\File) {
-                $files[$key] = [
-                    'name'     => $file->getOriginalName(),
-                    'tmp_name' => $file->getPathname(),
-                ];
-            }
-        }
+        $files = $this->extractFiles($request->file() ?? []);
 
         // Every source keeps its value in the scan even when the names collide.
         $data = SecurityGuard::mergeRequestSources([
@@ -94,5 +86,22 @@ class SecurityMiddleware
             $response->header($securityHeaders, false);
         }
         return $response;
+    }
+
+    private function extractFiles(array $files): array
+    {
+        $out = [];
+        foreach ($files as $key => $file) {
+            if ($file instanceof \think\File) {
+                $out[$key] = [
+                    'name'     => $file->getOriginalName(),
+                    'tmp_name' => $file->getPathname(),
+                ];
+            } elseif (is_array($file)) {
+                // Multi-file fields (photos[]) arrive as arrays of File
+                $out[$key] = $this->extractFiles($file);
+            }
+        }
+        return $out;
     }
 }

@@ -37,11 +37,14 @@ class CsrfOriginDetector implements DetectorInterface
         }
 
         $originHost = parse_url($origin, PHP_URL_HOST);
+        $originScheme = parse_url($origin, PHP_URL_SCHEME);
+        $originPort = parse_url($origin, PHP_URL_PORT);
 
-        // HTTP_HOST includes the port for non-default ports; Origin's host
-        // parsed via PHP_URL_HOST does not. Strip the port from Host too so
-        // same-origin requests on non-standard ports are not flagged.
-        $hostName = parse_url('http://' . $host, PHP_URL_HOST);
+        // HTTP_HOST includes the port for non-default ports; parse both so the
+        // hostnames and the ports can be compared separately.
+        $hostParts = parse_url('http://' . $host);
+        $hostName = is_array($hostParts) ? ($hostParts['host'] ?? null) : null;
+        $hostPort = is_array($hostParts) ? ($hostParts['port'] ?? null) : null;
         if (!is_string($hostName) || $hostName === '') {
             $hostName = $host;
         }
@@ -59,7 +62,14 @@ class CsrfOriginDetector implements DetectorInterface
             }
 
             if (strtolower($originHost) === strtolower($hostName)) {
-                return [];
+                // Same hostname still has to be the same port: an omitted port
+                // means the scheme's default, so :3000 vs :8000 is cross-origin.
+                $defaultPort = ['http' => 80, 'https' => 443][strtolower((string) $originScheme)] ?? null;
+                $originEffective = $originPort ?? $defaultPort;
+                $hostEffective = $hostPort ?? $defaultPort;
+                if ($originEffective === $hostEffective) {
+                    return [];
+                }
             }
         }
 

@@ -292,6 +292,18 @@ class DetectorEdgeCasesTest extends TestCase
         $this->assertEmpty($result, 'Bare IP in a form field must not trigger host checks');
     }
 
+    public function testDnsRebindingNormalizesCaseTrailingDotAndNumericShorthand(): void
+    {
+        $detector = new DnsRebindingDetector();
+
+        foreach (['localhost.', 'LOCALHOST', '127.0.0.1.', '127.1', '2130706433', '0x7f000001'] as $host) {
+            $result = $detector->detect(['_server.HTTP_HOST' => $host]);
+
+            $this->assertNotEmpty($result, "{$host} must be flagged");
+            $this->assertSame('critical', $result[0]->severity, $host);
+        }
+    }
+
     // ──────────────── UploadDetector ────────────────
 
     public function testUploadFlagsExtensionWhenTmpFileMissing(): void

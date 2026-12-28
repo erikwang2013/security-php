@@ -95,6 +95,19 @@ class StorageTest extends TestCase
         $this->assertSame(['a' => 1], $s->get('k'));
     }
 
+    public function testFileStoragePersistsValuesWithInvalidUtf8(): void
+    {
+        $path = $this->tmpDir . '/utf8.json';
+        $s = new FileStorage(['path' => $path]);
+        $s->set('ua', "Mozilla/5.0 \xFF");
+        $s->set('other', 'kept');
+
+        $this->assertSame('kept', $s->get('other'));
+        $ua = $s->get('ua');
+        $this->assertIsString($ua);
+        $this->assertStringContainsString('Mozilla/5.0', $ua);
+    }
+
     // ──────────────── CacheStorage ────────────────
 
     public function testCacheStorageUpdateIsReadModifyWrite(): void
@@ -162,6 +175,16 @@ class StorageTest extends TestCase
         $s->clear();
         $this->assertEmpty($s->all());
         $this->assertNull($s->get('k'));
+    }
+
+    public function testCacheStoragePersistsValuesWithInvalidUtf8(): void
+    {
+        $s = new CacheStorage(['path' => $this->tmpDir, 'prefix' => 'p_']);
+        $s->set('ua', "Mozilla/5.0 \xFF");
+
+        $ua = $s->get('ua');
+        $this->assertIsString($ua);
+        $this->assertStringContainsString('Mozilla/5.0', $ua);
     }
 
     // ──────────────── RedisStorage ────────────────

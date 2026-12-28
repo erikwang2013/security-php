@@ -441,7 +441,7 @@ Log format:
 ],
 ```
 
-Regex detectors only ever see the raw value, so an attacker encoding a payload once (`%3Cscript%3E`), twice (`%2527`), or reshaping it (fullwidth `Ｓｅｌｅｃｔ`, entity `&#60;script&#62;` as well as the named form `&lt;script&gt;`) slips past. With this on, values carrying an encoding signal are decoded one extra time and **both the decoded form and the original are scanned**; a decoded hit is tagged `[decoded:xxx]` in the log `detail`.
+Regex detectors only ever see the raw value, so an attacker encoding a payload once (`%3Cscript%3E`), twice (`%2527`), or reshaping it (fullwidth `Ｓｅｌｅｃｔ`, entity `&#60;script&#62;` as well as the named form `&lt;script&gt;`) slips past. With this on, values carrying an encoding signal are decoded layer by layer (up to 3 layers, including mixed fullwidth + URL + HTML-entity stacks) and **every decoded form and the original are scanned**; a decoded hit is tagged `[decoded:xxx]` in the log `detail`.
 
 Each variant runs a cheap pre-check first (no `%` in the value means `urldecode` is never called), so unencoded requests pay nothing. **The trade-off**: legitimate text containing `%` (forms carrying URLs, search terms) can gain hits after decoding, so high-false-positive detectors are best left in `log` mode.
 
@@ -598,7 +598,7 @@ security-php/
 │   └── Yii3/SecurityMiddleware.php       #   PSR-15 / PSR-17, factories injected by the container
 ├── config/security.php                   # Default configuration (every option commented)
 ├── prepend.php                           # auto_prepend_file entry point: scans every request, app code untouched
-├── tests/                                # 469 tests, 32869 assertions
+├── tests/                                # 489 tests, 34932 assertions
 │   ├── Core/                             #   Facade / chain / storage / logger / identity / block page / native install / features
 │   ├── Detector/                         #   Full detector regression + edge cases
 │   └── Middleware/                       #   End-to-end for all six framework adapters
@@ -769,7 +769,7 @@ Array values are JSON-encoded as strings for detector scanning. Field names use 
 | IP attack escalation blacklist | IpBlacklist | Per-IP attack counting within window, auto-ban, pluggable storage backends (File/Redis/Cache), `flock` atomic writes (File mode); entries under the threshold are dropped once the window expires, and an active ban is never reset by a new window |
 | Credential redaction | IdentityGuard | Session IDs / tokens are persisted as `sha256` hashes only; logs carry `#` + the first 8 hash chars — plaintext never reaches storage or logs |
 | Signing key off-repo | config | `signing_key` comes from `getenv('SECURITY_SIGNING_KEY')` so no key enters version control; tamper detection silently disables when unset |
-| Encoding normalization | NormalizationScanner | URL / double-encoding, fullwidth and HTML entities (named forms like `&lt;` included) each decoded once and rescanned, hits tagged `[decoded:xxx]`; cheap pre-checks (look for `%` / look for `&`) keep unencoded requests free |
+| Encoding normalization | NormalizationScanner | URL / double-encoding, fullwidth and HTML entities (named forms like `&lt;` included) decoded layer by layer (up to 3 layers, including mixed combinations) and rescanned, hits tagged `[decoded:xxx]`; cheap pre-checks (look for `%` / look for `&`) keep unencoded requests free |
 | Locked state reads | FileStorage | Writers hold an exclusive lock, readers a shared one: a writer truncates in place, and an unlocked read can return an empty store — which every caller reads as "nothing bound yet", exactly how session-hijack detection goes quiet |
 | IPv4-mapped IPv6 | IpPrefix | `::ffff:203.0.113.5` is masked as IPv4; as IPv6 every dual-stack / Swoole client collapsed into the same `::/64` and the IP factor of the session fingerprint stopped discriminating |
 | Blacklist entry reaping | IpBlacklist | Sub-threshold counters are deleted once their window is gone (rotation of IPs otherwise grows the store forever); a ban that is still active survives the window rolling over; foreign non-array data is read as "no record", never as a ban |
@@ -875,7 +875,7 @@ vendor/bin/phpunit
 ```
 
 ```
-OK (465 tests, 32688 assertions)
+OK (489 tests, 34932 assertions)
 ```
 
 ## License

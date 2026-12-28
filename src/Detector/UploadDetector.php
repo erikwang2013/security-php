@@ -124,9 +124,17 @@ class UploadDetector implements DetectorInterface
      */
     private function flattenUploadPairs(array $data): array
     {
+        $keys = array_fill_keys(array_map('strval', array_keys($data)), true);
         $flat = [];
         foreach ($data as $key => $value) {
             if (!is_string($value) || !preg_match('/^(.+)\.name((?:\.\d+)*)$/', (string) $key, $m)) {
+                continue;
+            }
+            // For multi-file arrays flattenData() also emits `field.name` as a
+            // JSON summary next to the real `field.name.0` entries. Pairing
+            // that summary with `field.tmp_name` invented a bogus filename
+            // like ["a.jpg","b.jpg"] and flagged its middle as an extension.
+            if ($m[2] === '' && isset($keys[$m[1] . '.name.0'])) {
                 continue;
             }
             $tmpName = $data[$m[1] . '.tmp_name' . $m[2]] ?? null;

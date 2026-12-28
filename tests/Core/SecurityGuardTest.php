@@ -431,6 +431,29 @@ class SecurityGuardTest extends TestCase
         }
     }
 
+    public function testFlattenedMultiFileUploadSafeFilesDoNotFalsePositive(): void
+    {
+        SecurityGuard::init($this->config);
+
+        $safe = SecurityGuard::guard([
+            'photos' => [
+                'name'     => ['a.jpg', 'b.jpg'],
+                'tmp_name' => ['/tmp/a', '/tmp/b'],
+            ],
+        ]);
+        $this->assertSame([], $safe, 'JSON summary keys of a multi-file upload must not be paired as one filename');
+
+        $evil = SecurityGuard::guard([
+            'photos' => [
+                'name'     => ['a.jpg', 'shell.php'],
+                'tmp_name' => ['/tmp/a', '/tmp/b'],
+            ],
+        ]);
+        $this->assertNotEmpty($evil);
+        $this->assertSame('upload', $evil[0]->type);
+        $this->assertStringContainsString('php', $evil[0]->detail);
+    }
+
     // ───────── Request source merging (SecurityGuard::mergeRequestSources) ─────────
     // The last source owns the bare name, exactly as array_merge() left it, so
     // existing log fields, configs and whitelist entries keep working; whatever

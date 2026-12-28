@@ -36,7 +36,7 @@ class RedisStorage implements StorageInterface
 
     public function set(string $key, mixed $value): void
     {
-        $encoded = json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        $encoded = json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
         $this->redis->set($this->prefix . $key, $encoded !== false ? $encoded : (string) $value);
     }
 
@@ -48,7 +48,7 @@ class RedisStorage implements StorageInterface
             $this->redis->watch($full);
             try {
                 $value = $fn(self::decode($this->redis->get($full)));
-                $encoded = json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+                $encoded = json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
                 $this->redis->multi();
                 $this->redis->set($full, $encoded !== false ? $encoded : (string) $value);
                 if ($this->redis->exec() !== false) {

@@ -94,7 +94,9 @@ class FileStorage implements StorageInterface
             }
             $data = $fn($data);
 
-            $json = json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            // Request data (e.g. a User-Agent) may contain invalid UTF-8; a
+            // failed encode must not drop the whole security state file.
+            $json = json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
             if ($json === false) {
                 self::reportFailure($this->path, 'encode failed');
             } else {

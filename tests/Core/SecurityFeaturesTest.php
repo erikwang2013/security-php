@@ -237,6 +237,32 @@ class SecurityFeaturesTest extends TestCase
         $this->assertStringContainsString('[decoded:entities]', $threats[0]->detail);
     }
 
+    public function testNormalizationCatchesCombinedEncodingBypasses(): void
+    {
+        $this->boot();
+
+        $payloads = [
+            '%3Cｓｃｒｉｐｔ%3Ealert(1)',          // fullwidth + urldecode
+            '&#37;3Cscript%3Ealert(1)',            // entities + urldecode
+            '%26lt%3Bscript%26gt%3Balert(1)',      // urldecode + entities
+            '&#60;ｓｃｒｉｐｔ&#62;alert(1)',      // fullwidth base + entities collision
+            '&#xFF1C;script&#xFF1E;alert(1)',      // entities + fullwidth
+            '％26lt％3Bscript％26gt％3Balert(1)',  // fullwidth + urldecode + entities
+            '%EF%BC%9Cscript%EF%BC%9Ealert(1)',    // urldecode + fullwidth
+        ];
+
+        foreach ($payloads as $i => $payload) {
+            $threats = $this->typeThreats(
+                // Fresh IP per payload so the IP attack escalation never masks a miss
+                SecurityGuard::guard(['comment' => $payload], $this->meta(['ip' => '198.51.100.' . ($i + 10)])),
+                'xss',
+            );
+
+            $this->assertNotEmpty($threats, "Combined encoding must be decoded: {$payload}");
+            $this->assertStringContainsString('[decoded:', $threats[0]->detail);
+        }
+    }
+
     public function testNormalizationDoesNotFalsePositiveOnLegitPercentText(): void
     {
         $this->boot();

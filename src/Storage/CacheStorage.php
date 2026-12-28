@@ -52,7 +52,7 @@ class CacheStorage implements StorageInterface
     {
         $this->ensureDir();
         $path = $this->path($key);
-        $encoded = json_encode([0, $key, $value], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        $encoded = json_encode([0, $key, $value], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
         if ($encoded === false) {
             return;
         }
