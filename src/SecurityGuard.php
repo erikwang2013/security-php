@@ -164,8 +164,9 @@ class SecurityGuard
         $filtered['_server.CONTENT_TYPE']   = $meta['content_type'] ?? $_SERVER['CONTENT_TYPE'] ?? '';
         $filtered['_server.HTTP_ORIGIN']    = $meta['origin'] ?? $_SERVER['HTTP_ORIGIN'] ?? '';
         $filtered['_server.HTTP_HOST']      = $meta['host'] ?? $_SERVER['HTTP_HOST'] ?? '';
-        $filtered['_server.TRANSFER_ENCODING'] = ($meta['transfer_encoding'] ?? '') !== ''
-            ? 'Transfer-Encoding: ' . $meta['transfer_encoding']
+        $transferEncoding = $meta['transfer_encoding'] ?? $_SERVER['HTTP_TRANSFER_ENCODING'] ?? '';
+        $filtered['_server.TRANSFER_ENCODING'] = is_string($transferEncoding) && $transferEncoding !== ''
+            ? 'Transfer-Encoding: ' . $transferEncoding
             : '';
 
         // Bound the text handed to the regex chain: a multi-megabyte body of
@@ -529,6 +530,10 @@ class SecurityGuard
         $data = [];
         $owner = [];
         foreach ($sources as $source => $values) {
+            // PSR-7 getParsedBody() may hand back an object (stdClass for JSON).
+            if (is_object($values)) {
+                $values = get_object_vars($values);
+            }
             if (!is_array($values)) {
                 continue;
             }
@@ -562,8 +567,10 @@ class SecurityGuard
         $flat = [];
         foreach ($data as $key => $value) {
             $path = $prefix === '' ? (string) $key : "{$prefix}.{$key}";
-            if (is_array($value)) {
-                $nested = self::flattenData($value, $path);
+            if (is_array($value) || is_object($value)) {
+                // json_decode() without assoc, or a PSR-7 parsed body object,
+                // must not hide nested payloads from the detectors.
+                $nested = self::flattenData(is_array($value) ? $value : get_object_vars($value), $path);
                 foreach ($nested as $nk => $nv) {
                     $flat[self::uniqueKey($flat, $nk)] = $nv;
                 }

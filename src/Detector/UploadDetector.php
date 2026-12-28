@@ -35,10 +35,13 @@ class UploadDetector implements DetectorInterface
     {
         foreach ($this->normalizeFiles($data) as $field => $file) {
             $name = $file['name'] ?? 'unknown';
+            if (!is_string($name)) {
+                $name = is_scalar($name) ? (string) $name : 'unknown';
+            }
             $tmpPath = $file['tmp_name'] ?? null;
 
-            if ($tmpPath && file_exists($tmpPath)) {
-                $head = file_get_contents($tmpPath, false, null, 0, 1048576);
+            if (is_string($tmpPath) && is_file($tmpPath)) {
+                $head = @file_get_contents($tmpPath, false, null, 0, 1048576);
                 if ($head !== false && preg_match('/<\?(?:php|=)/i', $head)) {
                     return [new ThreatResult(
                         type: 'upload',

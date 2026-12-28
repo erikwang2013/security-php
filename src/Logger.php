@@ -79,6 +79,9 @@ class Logger
 
         // Atomic single-write append (O_APPEND), safe against concurrent loggers
         @file_put_contents($this->path, $line . PHP_EOL, FILE_APPEND | LOCK_EX);
+        // After rotation file_put_contents creates a fresh file with umask
+        // permissions; keep it owner-only like the pre-rotation file.
+        @chmod($this->path, 0600);
     }
 
     private function isDuplicate(ThreatResult $threat, array $meta): bool

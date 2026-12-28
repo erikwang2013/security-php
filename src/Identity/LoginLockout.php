@@ -54,6 +54,9 @@ final class LoginLockout
         // update() is atomic, so parallel guesses cannot each read the same
         // count and overwrite one another's increment.
         $this->storage->update($key, function (mixed $record) use ($now, &$locked): array {
+            // RedisStorage::update retries this closure on WATCH conflicts;
+            // reset per attempt so a stale true cannot leak into the result.
+            $locked = false;
             $record = is_array($record) ? $record : ['failures' => [], 'locked_until' => 0];
 
             // ?? 0: a record written by an older version can lack the key, and a

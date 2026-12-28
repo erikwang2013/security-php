@@ -29,6 +29,13 @@ class JndiInjectionDetector extends AbstractRegexDetector
             '/\$\{(?:date|ctx|main|marker|log4j|spring|sd):/i'
                                                 => ['severity' => 'medium',   'detail' => 'Log4j lookup pattern'],
             '/\$\{[^}]*:\/\/[^}]*\}/'  => ['severity' => 'critical', 'detail' => 'JNDI remote resource lookup'],
+            // Any ${jndi: prefix catches lookup-obfuscated schemes like
+            // ${jndi:${lower:l}${lower:d}ap://...} whose expanded text never
+            // matches the scheme-specific pattern above.
+            '/\$\{jndi:/i'             => ['severity' => 'critical', 'detail' => 'Log4Shell JNDI lookup'],
+            // Nested lookups inside a lookup: ${j${lower:n}di:ldap://...}
+            '/\$\{[^{}]*(?:\$\{[^{}]*\}[^{}]*)+:/i'
+                                        => ['severity' => 'critical', 'detail' => 'Log4j nested lookup obfuscation'],
         ];
     }
 }

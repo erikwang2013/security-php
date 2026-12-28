@@ -539,4 +539,16 @@ class SecurityGuardTest extends TestCase
         );
         $this->assertSame([], SecurityGuard::guard($data), 'Whitelisted name stays skipped');
     }
+
+    public function testMergeRequestSourcesAcceptsObjectBody(): void
+    {
+        SecurityGuard::init($this->config);
+
+        $data = SecurityGuard::mergeRequestSources([
+            'post' => json_decode('{"bio":"<script>alert(1)</script>"}'),
+        ]);
+
+        $this->assertSame('<script>alert(1)</script>', $data['bio']);
+        $this->assertNotEmpty(SecurityGuard::guard($data));
+    }
 }
