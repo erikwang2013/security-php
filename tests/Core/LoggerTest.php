@@ -61,6 +61,29 @@ class LoggerTest extends TestCase
         $this->assertSame(0600, fileperms($this->logPath) & 0777);
     }
 
+    public function testLogFileStaysOwnerOnlyAfterRotation(): void
+    {
+        $logger = new Logger([
+            'enabled' => true,
+            'path' => $this->logPath,
+            'max_size' => 0.00001,
+            'dedup_seconds' => 0,
+        ]);
+
+        $threat = new ThreatResult('test', 'low', 'f', 'payload', 'detail');
+        $logger->log($threat, ['ip' => '1.2.3.4']);
+        $logger->log($threat, ['ip' => '1.2.3.4']);
+
+        clearstatcache(true, $this->logPath);
+        $this->assertSame(0600, fileperms($this->logPath) & 0777, 'New log file after rotation must stay owner-only');
+        $rotated = glob($this->logPath . '.*') ?: [];
+        $this->assertNotEmpty($rotated);
+        foreach ($rotated as $file) {
+            clearstatcache(true, $file);
+            $this->assertSame(0600, fileperms($file) & 0777, 'Rotated log file must stay owner-only');
+        }
+    }
+
     public function testLogSanitizesNewlines(): void
     {
         $logger = new Logger([

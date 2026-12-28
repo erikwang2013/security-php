@@ -63,7 +63,7 @@ return [
         ],
 
         // SSRF 服务端请求伪造检测
-        // 检测内网 IP（127.x、10.x、172.16-31.x、192.168.x）、cloud metadata、危险协议
+        // 检测内网 IP（127.x、10.x、172.16-31.x、192.168.x）、cloud metadata、IPv6 loopback/内网、协议相对内网地址、危险协议
         'ssrf' => [
             'enabled' => true,
             'mode'    => 'block',
@@ -122,7 +122,7 @@ return [
         ],
 
         // Open Redirect 开放重定向检测
-        // 检测 //evil.com 协议相对URL、javascript: 伪协议、外部域名重定向
+        // 检测 //evil.com 协议相对URL、混合斜杠绕过、javascript: 伪协议、外部域名重定向
         'open_redirect' => [
             'enabled' => true,
             'mode'    => 'block',
@@ -165,7 +165,7 @@ return [
         ],
 
         // JNDI / Log4Shell 注入检测
-        // 检测 ${jndi:ldap://、${lower:j、${env:、${::-j} 等 Log4j 漏洞利用
+        // 检测 ${jndi:ldap://、${lower:j、${env:、${::-j}、嵌套 lookup（${jndi:${lower:l}...}）等 Log4j 漏洞利用
         'jndi_injection' => [
             'enabled' => true,
             'mode'    => 'block',

@@ -160,6 +160,40 @@ class SecurityGuardAdvancedTest extends TestCase
         $this->assertSame('content_type', $threats[0]->type);
     }
 
+    public function testGuardScansNestedObjectValues(): void
+    {
+        SecurityGuard::init($this->config);
+        $body = json_decode('{"user":{"bio":"<script>alert(1)</script>"}}');
+
+        $threats = SecurityGuard::guard(['body' => $body], ['ip' => '203.0.113.20', 'method' => 'POST', 'uri' => '/']);
+
+        $this->assertNotEmpty($threats, 'Nested stdClass payloads (json_decode without assoc) must be scanned');
+        $this->assertContains('xss', array_column($threats, 'type'));
+    }
+
+    public function testGuardFallsBackToServerTransferEncoding(): void
+    {
+        SecurityGuard::init($this->config);
+        $_SERVER['HTTP_TRANSFER_ENCODING'] = 'chunked';
+        try {
+            $threats = SecurityGuard::guard(['x' => 'ok'], ['ip' => '203.0.113.21', 'method' => 'POST']);
+        } finally {
+            unset($_SERVER['HTTP_TRANSFER_ENCODING']);
+        }
+
+        $this->assertContains('request_smuggling', array_column($threats, 'type'));
+    }
+
+    public function testGuardBlocksDecodedMixedSlashOpenRedirect(): void
+    {
+        SecurityGuard::init($this->config);
+        $threats = SecurityGuard::guard(['next' => '/%5cevil.com/x'], ['ip' => '203.0.113.22', 'method' => 'GET', 'uri' => '/']);
+
+        $this->assertNotEmpty($threats);
+        $this->assertContains('open_redirect', array_column($threats, 'type'));
+        $this->assertTrue(SecurityGuard::shouldBlock($threats));
+    }
+
     public function testMetaOriginAndHostInjected(): void
     {
         SecurityGuard::init($this->config);

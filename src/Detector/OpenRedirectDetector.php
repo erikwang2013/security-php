@@ -33,6 +33,12 @@ class OpenRedirectDetector extends AbstractRegexDetector
             '/^\s*\\\\\w+\.[a-z]{2,}/i' => ['severity' => 'high',     'detail' => 'Backslash-prefixed redirect (\\domain)'],
             '/^\s*%2[fF]%2[fF](?:[^\s\/@%]+@)*[\w-]+(?:\.[\w-]+)+/i'
                                                 => ['severity' => 'high',     'detail' => 'Encoded protocol-relative redirect'],
+            // Browsers treat backslashes as slashes in special-scheme URLs:
+            // /\evil.com, \/evil.com and \\evil.com all resolve to //evil.com.
+            '/^\s*(?!\/\/)[\/\\\\]{2}(?:[^\s\/@\\\\]+@)*[\w-]+(?:\.[\w-]+)+/i'
+                                                => ['severity' => 'high',     'detail' => 'Mixed-slash protocol-relative URL redirect'],
+            '/^\s*(?:https?|ftp):(?!\/\/)[^\s\/\\\\@]+(?:\.[\w-]+)+/i'
+                                                => ['severity' => 'high',     'detail' => 'Scheme without slashes redirect'],
         ];
     }
 }

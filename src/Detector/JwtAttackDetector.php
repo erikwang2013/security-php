@@ -60,10 +60,10 @@ class JwtAttackDetector implements DetectorInterface
                     )];
                 }
 
-                // Check for "alg" confusion (e.g., RS256 → HS256). The type
+                // kid is resolved to a key file/ID by many verifiers regardless
+                // of alg, so traversal counts for every algorithm. The type
                 // check is required: alg/kid come from attacker-controlled JSON.
-                if (is_string($alg) && str_starts_with(strtoupper($alg), 'H')
-                    && isset($headerData['kid']) && is_string($headerData['kid'])) {
+                if (isset($headerData['kid']) && is_string($headerData['kid'])) {
                     $kid = $headerData['kid'];
                     if (str_contains($kid, '/') || str_contains($kid, '..') || str_contains($kid, '|')) {
                         return [new ThreatResult(
@@ -71,7 +71,7 @@ class JwtAttackDetector implements DetectorInterface
                             severity: 'critical',
                             field: (string) $field,
                             payload: $jwt,
-                            detail: 'JWT kid injection for HMAC key confusion',
+                            detail: 'JWT kid injection',
                         )];
                     }
                 }

@@ -304,4 +304,21 @@ class IpBlacklistTest extends TestCase
         $this->assertFalse($this->blacklist->isBanned('198.51.100.9'));
         $this->assertNull($this->blacklist->record('198.51.100.9'), '外来数据不应算作已封禁');
     }
+
+    public function testExpiredBanStartsAFreshCountingWindow(): void
+    {
+        $this->storage->set('198.51.100.10', [
+            'count' => 4,
+            'first_seen' => time() - 10,
+            'last_seen' => time(),
+            'banned_until' => time() - 1,
+        ]);
+
+        $result = $this->blacklist->record('198.51.100.10');
+
+        $this->assertNull($result, 'One hit in a new window after an expired ban must not re-ban');
+        $entry = $this->storage->get('198.51.100.10');
+        $this->assertSame(1, $entry['count']);
+        $this->assertSame(0, $entry['banned_until']);
+    }
 }

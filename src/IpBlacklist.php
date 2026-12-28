@@ -72,15 +72,18 @@ class IpBlacklist
 
             $bannedUntil = (int) ($entry['banned_until'] ?? 0);
             $windowGone = $entry !== null && (int) ($entry['last_seen'] ?? 0) < $now - $this->windowSeconds;
+            // A ban that already elapsed must not carry its old window count
+            // into the next one, or one new hit re-bans immediately.
+            $banExpired = $bannedUntil > 0 && $bannedUntil <= $now;
 
-            if ($entry === null || $windowGone) {
+            if ($entry === null || $windowGone || $banExpired) {
                 // New counting window. A ban that is still active outlives it —
                 // resetting it to 0 here would lift the ban early.
                 $entry = [
                     'count' => 1,
                     'first_seen' => $now,
                     'last_seen' => $now,
-                    'banned_until' => max($bannedUntil, 0),
+                    'banned_until' => $bannedUntil > $now ? $bannedUntil : 0,
                 ];
             } else {
                 $entry['count'] = (int) ($entry['count'] ?? 0) + 1;
