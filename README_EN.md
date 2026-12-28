@@ -41,7 +41,7 @@ Security PHP is a lightweight PHP security middleware that detects common web at
 | `nosql_injection` | NoSQL injection — MongoDB `$ne`/`$gt`/`$regex`/`$where` operators, auth bypass |
 | `ldap_injection` | LDAP injection — filter operators `(|)`, `(&)`, `(!)`, wildcards, attribute enumeration, hex escape |
 | `xpath_injection` | XPATH injection — boolean bypass `1=1`, `|` union, `count/string/substring` blind extraction |
-| `jndi_injection` | JNDI/Log4Shell — `${jndi:ldap://`, `${lower:j}` obfuscation, `${env:}` env lookup |
+| `jndi_injection` | JNDI/Log4Shell — `${jndi:ldap://`, `${lower:j}`/`${lower:l}` lookup obfuscation (incl. `${jndi:${...}...}`), `${env:}` env lookup |
 | `ssi_injection` | Server-Side Includes — `<!--#exec cmd=`, `<!--#include file=`, `<!--#echo var=` |
 | `graphql_injection` | GraphQL injection — introspection `__schema`/`__type`, deep nesting DoS, mutation detection |
 | `ssti` | Server-Side Template Injection — Jinja2 `{{}}`, FreeMarker `${}`, ERB `<% %>`, Python MRO traversal |
@@ -50,12 +50,12 @@ Security PHP is a lightweight PHP security middleware that detects common web at
 
 | Detector | Coverage |
 |---|---|
-| `ssrf` | Server-Side Request Forgery — private IPs, cloud metadata (169.254.169.254), IPv6 loopback, gopher/dict schemes |
+| `ssrf` | Server-Side Request Forgery — private IPs, cloud metadata (169.254.169.254), IPv6 loopback in any spelling (expanded / IPv4-mapped), IPv6 private and link-local, protocol-relative internal hosts, gopher/dict schemes |
 | `xxe` | XML External Entity — `<!ENTITY` SYSTEM/PUBLIC, parameter entities, DOCTYPE declarations |
 | `header_injection` | HTTP header injection — CRLF (`%0d%0a` / `\r\n`), Set-Cookie/Location/Content-Length injection |
 | `host_header` | Host header attacks — CRLF Host injection, `X-Forwarded-Host`/`X-Original-URL` poisoning |
 | `request_smuggling` | HTTP request smuggling — TE/CL inconsistency, dual Transfer-Encoding, folded header obfuscation |
-| `open_redirect` | Open redirect — protocol-relative `//evil.com`, `javascript:`/`data:` pseudo-protocols |
+| `open_redirect` | Open redirect — protocol-relative `//evil.com`, mixed-slash variants (`/\evil.com`, `\\evil.com`), `https:evil.com`, `javascript:`/`data:` pseudo-protocols |
 | `cors` | CORS bypass — `Origin: null`, `Access-Control-Allow-*` header injection, preflight poisoning |
 | `websocket` | WebSocket hijacking — Upgrade header injection, null Origin bypass, `ws://` URL detection |
 | `dns_rebinding` | DNS rebinding — Host header with private IPs, localhost, short hostnames without TLDs |
@@ -598,7 +598,7 @@ security-php/
 │   └── Yii3/SecurityMiddleware.php       #   PSR-15 / PSR-17, factories injected by the container
 ├── config/security.php                   # Default configuration (every option commented)
 ├── prepend.php                           # auto_prepend_file entry point: scans every request, app code untouched
-├── tests/                                # 489 tests, 34932 assertions
+├── tests/                                # 502 tests, 36282 assertions
 │   ├── Core/                             #   Facade / chain / storage / logger / identity / block page / native install / features
 │   ├── Detector/                         #   Full detector regression + edge cases
 │   └── Middleware/                       #   End-to-end for all six framework adapters
@@ -762,6 +762,7 @@ Array values are JSON-encoded as strings for detector scanning. Field names use 
 | Log injection prevention | Logger::sanitize() | `\r\n` → `\\r\\n`, `|` → space |
 | Atomic log writes | Logger::log() | `fopen`+`flock`+`fwrite` — no TOCTOU race |
 | Rotation without clobbering | Logger::log() | Rotated name carries a second-resolution timestamp; a second rotation within the same second would collide — it gets a random suffix instead, so the earlier file is never renamed over |
+| Log file permissions | Logger::log() | Logs carry payloads and tokens; the file is `chmod 0600` on creation and re-created with 0600 after rotation, unreadable by other local users |
 | Shared-lock reads | FileStorage::read() | Writes truncate in place, so reads take `LOCK_SH`: an unlocked reader may see the just-truncated empty file and treat it as "no state yet" |
 | Write-failure reporting | FileStorage | A failed persist (unwritable, encode failure) is `error_log`ged once per path per process; silent failure disables bans, lockouts and session binding with no trace |
 | Sensitive data masking | DataLeakDetector | AWS keys appear as `AKIAIOS***XAMPLE` in logs |
@@ -875,7 +876,7 @@ vendor/bin/phpunit
 ```
 
 ```
-OK (489 tests, 34932 assertions)
+OK (502 tests, 36282 assertions)
 ```
 
 ## License

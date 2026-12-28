@@ -68,7 +68,7 @@ Security PHP 是一个轻量级 PHP 安全中间件，通过正则模式匹配�
 | `nosql_injection` | NoSQL 注入 — MongoDB `$ne`/`$gt`/`$regex`/`$where` 操作符、认证绕过 |
 | `ldap_injection` | LDAP 注入 — 过滤操作符 `(|)`、`(&)`、`(!)`、通配符、属性枚举、hex 编码逃逸 |
 | `xpath_injection` | XPATH 注入 — 布尔绕过 `1=1`、`|` 联合操作、`count/string/substring` 盲注函数 |
-| `jndi_injection` | JNDI/Log4Shell — `${jndi:ldap://`、`${lower:j}` 混淆、`${env:}` 环境变量查找 |
+| `jndi_injection` | JNDI/Log4Shell — `${jndi:ldap://`、`${lower:j}`/`${lower:l}` 嵌套混淆（含 `${jndi:${...}...}`）、`${env:}` 环境变量查找 |
 | `ssi_injection` | SSI 服务端包含 — `<!--#exec cmd=`、`<!--#include file=`、`<!--#echo var=` |
 | `graphql_injection` | GraphQL 注入 — 内省 `__schema`/`__type`、深度嵌套 DoS、mutation 检测 |
 | `ssti` | SSTI 服务端模板注入 — Jinja2 `{{}}`、FreeMarker `${}`、ERB `<% %>`、Python MRO 遍历 |
@@ -77,12 +77,12 @@ Security PHP 是一个轻量级 PHP 安全中间件，通过正则模式匹配�
 
 | 检测器 | 说明 |
 |---|---|
-| `ssrf` | SSRF 服务端请求伪造 — 内网 IP、cloud metadata (169.254.169.254)、IPv6 loopback、gopher/dict 危险协议 |
+| `ssrf` | SSRF 服务端请求伪造 — 内网 IP、cloud metadata (169.254.169.254)、IPv6 loopback 各种写法（全写 / IPv4-mapped）、IPv6 内网与链路本地、协议相对内网地址、gopher/dict 危险协议 |
 | `xxe` | XXE XML 外部实体注入 — `<!ENTITY` SYSTEM/PUBLIC、参数实体、DOCTYPE 声明 |
 | `header_injection` | HTTP 响应头注入 — CRLF (`%0d%0a` / `\r\n`)、Set-Cookie/Location/Content-Length 注入 |
 | `host_header` | Host 头攻击 — CRLF Host 注入、`X-Forwarded-Host`/`X-Original-URL` 投毒 |
 | `request_smuggling` | HTTP 请求走私 — Transfer-Encoding/Content-Length 不一致、双重 TE 头、折叠头混淆 |
-| `open_redirect` | 开放重定向 — `//evil.com` 协议相对 URL、`javascript:`/`data:` 伪协议 |
+| `open_redirect` | 开放重定向 — `//evil.com` 协议相对 URL、混合斜杠（`/\evil.com`、`\\evil.com`）、`https:evil.com`、`javascript:`/`data:` 伪协议 |
 | `cors` | CORS 绕过 — `Origin: null`、`Access-Control-Allow-*` 头注入、preflight 投毒 |
 | `websocket` | WebSocket 劫持 — Upgrade 头注入、null Origin 绕过、ws:// URL 检测 |
 | `dns_rebinding` | DNS 重绑定 — Host 头内网 IP、localhost、无 TLD 短主机名 |
@@ -625,7 +625,7 @@ security-php/
 │   └── Yii3/SecurityMiddleware.php       #   PSR-15 / PSR-17，容器注入工厂
 ├── config/security.php                   # 默认配置（每项均有注释说明）
 ├── prepend.php                           # auto_prepend_file 入口：每请求先扫一遍，应用代码零改动
-├── tests/                                # 489 个测试、34932 条断言
+├── tests/                                # 502 个测试、36282 条断言
 │   ├── Core/                             #   门面 / 检测链 / 存储 / 日志 / 身份 / 拦截页 / 原生安装 / 特性
 │   ├── Detector/                         #   全检测器回归 + 边界用例
 │   └── Middleware/                       #   六个框架适配器端到端
@@ -768,6 +768,7 @@ class XssDetector extends AbstractRegexDetector
 | 日志注入防护 | Logger::sanitize() | `\r\n` → `\\r\\n`，`|` → 空格 |
 | 原子日志写入 | Logger::log() | fopen+flock+fwrite，避免竞态 |
 | 日志轮转防覆盖 | Logger::log() | 轮转文件名为秒级时间戳，同秒内二次轮转会撞名 —— 撞上就追加随机后缀，早先那份不会被改名覆盖 |
+| 日志文件权限 | Logger::log() | 日志含载荷与令牌，文件首次创建与轮转后新建都 `chmod 0600`，其他本地用户不可读 |
 | 存储读加共享锁 | FileStorage::read() | 写入是原地截断，读取走 LOCK_SH：无锁读者可能正好读到空文件，被当成「还没有状态」 |
 | 存储写失败告警 | FileStorage | 落盘失败（不可写 / 编码失败）每个路径每进程 `error_log` 一次；静默失败等于封禁、锁定与会话绑定全部失效却查不到原因 |
 | 敏感数据掩码 | DataLeakDetector | AWS Key 等敏感信息在日志中显示为 `AKIAIOS***XAMPLE` |
@@ -879,7 +880,7 @@ vendor/bin/phpunit
 ```
 
 ```
-OK (489 tests, 34932 assertions)
+OK (502 tests, 36282 assertions)
 ```
 
 ## License
