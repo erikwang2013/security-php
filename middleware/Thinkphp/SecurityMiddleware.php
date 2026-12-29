@@ -72,18 +72,15 @@ class SecurityMiddleware
         $block = SecurityGuard::blockDecision($threats);
         if ($block !== null) {
             [$contentType, $body] = SecurityGuard::blockResponse($threats, $meta);
-            // false disables ThinkPHP's htmlspecialchars, which would corrupt a
-            // CSP value containing single quotes — and the block page's own HTML
-            return Response::create(
-                $body,
-                $contentType,
-                $block['status']
-            )->header($securityHeaders, false);
+            // Response::create() takes a type name ('html'), not a MIME string;
+            // the exact Content-Type (block page vs plain text) goes in headers.
+            return Response::create($body, 'html', $block['status'])
+                ->header(array_merge(['Content-Type' => $contentType], $securityHeaders));
         }
 
         $response = $next($request);
         if ($securityHeaders !== []) {
-            $response->header($securityHeaders, false);
+            $response->header($securityHeaders);
         }
         return $response;
     }
