@@ -134,7 +134,7 @@ Security PHP 是一个轻量级 PHP 安全中间件，通过正则模式匹配�
 composer require erikwang2013/security-php
 ```
 
-要求 PHP >= 8.0，不需要任何 PHP 扩展（不依赖 mbstring，`redis` 仅在选择 Redis 存储时需要）。
+要求 PHP >= 8.0（8.0–8.6 已验证），不需要任何 PHP 扩展（不依赖 mbstring，`redis` 仅在选择 Redis 存储时需要）。
 
 > Composer 2.2+ 会先问一句是否允许本包执行插件代码（`allow-plugins`）—— 这个插件只在安装时把默认配置发布到框架的配置目录。回答 `y` 即可；不想允许插件就加 `--no-plugins`，包照常安装，只是配置需要按下面各框架的说明手动复制一份。
 
@@ -256,6 +256,8 @@ return [
     \Erikwang2013\Security\Middleware\Thinkphp\SecurityMiddleware::class,
 ];
 ```
+
+> ThinkPHP 8 已验证（8.1.x）：Composer 插件安装时会自动把默认配置发布到 `config/security.php`（已存在则不覆盖），`php think service:discover` 正常退出；上面的手动复制仅在未自动发布时需要。
 
 ### Hyperf
 
@@ -625,7 +627,7 @@ security-php/
 │   └── Yii3/SecurityMiddleware.php       #   PSR-15 / PSR-17，容器注入工厂
 ├── config/security.php                   # 默认配置（每项均有注释说明）
 ├── prepend.php                           # auto_prepend_file 入口：每请求先扫一遍，应用代码零改动
-├── tests/                                # 502 个测试、36282 条断言
+├── tests/                                # 502 个测试、36334 条断言
 │   ├── Core/                             #   门面 / 检测链 / 存储 / 日志 / 身份 / 拦截页 / 原生安装 / 特性
 │   ├── Detector/                         #   全检测器回归 + 边界用例
 │   └── Middleware/                       #   六个框架适配器端到端
@@ -865,7 +867,7 @@ class MyCustomDetector implements DetectorInterface
 
 ### 依赖
 
-- PHP >= 8.0，8.0 / 8.1 / 8.2 / 8.3 / 8.4 均已验证（全库 lint、全检测器运行、完整测试套件在 8.3 与 8.4 上全绿）
+- PHP >= 8.0，8.0 / 8.1 / 8.2 / 8.3 / 8.4 / 8.5 / 8.6 均已验证（全库 lint、全检测器运行、完整测试套件在 8.3、8.4、8.5 与 8.6 上全绿；8.6 在无 `redis` 扩展的容器中验证，4 项 Redis 用例按环境跳过）
 - 零外部依赖，**不需要任何 PHP 扩展**：不依赖 mbstring，只用 PCRE / json / SPL（选 Redis 存储时才需要 `redis` 扩展）
 - **不需要 Composer**：见「原生 PHP」
 - 测试套件本身要用 PHPUnit 12，所以跑测试需要 PHP >= 8.3；这只影响开发，与运行时无关
@@ -880,7 +882,7 @@ vendor/bin/phpunit
 ```
 
 ```
-OK (502 tests, 36282 assertions)
+OK (502 tests, 36334 assertions)
 ```
 
 ## License
