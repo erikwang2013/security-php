@@ -107,7 +107,7 @@ Security PHP is a lightweight PHP security middleware that detects common web at
 composer require erikwang2013/security-php
 ```
 
-Requires PHP >= 8.0, and no PHP extension (no mbstring; `redis` only when the Redis storage backend is selected).
+Requires PHP >= 8.0 (8.0–8.6 verified), and no PHP extension (no mbstring; `redis` only when the Redis storage backend is selected).
 
 > Composer 2.2+ asks once whether to let this package run plugin code (`allow-plugins`) — the plugin only publishes the default config into your framework's config directory. Answer `y`; to refuse, add `--no-plugins` and copy the config yourself as described per framework below.
 
@@ -229,6 +229,8 @@ return [
     \Erikwang2013\Security\Middleware\Thinkphp\SecurityMiddleware::class,
 ];
 ```
+
+> Verified on ThinkPHP 8 (8.1.x): the Composer plugin publishes the default config to `config/security.php` on install (never overwriting an existing file), and `php think service:discover` exits cleanly — the manual copy above is only needed if nothing was published.
 
 ### Hyperf
 
@@ -598,7 +600,7 @@ security-php/
 │   └── Yii3/SecurityMiddleware.php       #   PSR-15 / PSR-17, factories injected by the container
 ├── config/security.php                   # Default configuration (every option commented)
 ├── prepend.php                           # auto_prepend_file entry point: scans every request, app code untouched
-├── tests/                                # 502 tests, 36282 assertions
+├── tests/                                # 502 tests, 36334 assertions
 │   ├── Core/                             #   Facade / chain / storage / logger / identity / block page / native install / features
 │   ├── Detector/                         #   Full detector regression + edge cases
 │   └── Middleware/                       #   End-to-end for all six framework adapters
@@ -858,8 +860,9 @@ class MyCustomDetector implements DetectorInterface
 
 ### Dependencies
 
-- PHP >= 8.0; 8.0 / 8.1 / 8.2 / 8.3 / 8.4 all verified (lint, detector runtime harness and the full
-  test suite green on 8.3 and 8.4)
+- PHP >= 8.0; 8.0 / 8.1 / 8.2 / 8.3 / 8.4 / 8.5 / 8.6 all verified (lint, detector runtime harness
+  and the full test suite green on 8.3, 8.4, 8.5 and 8.6; the 8.6 run was in a container without
+  ext-redis, so 4 Redis tests were skipped by environment)
 - Zero external dependencies and **no PHP extension requirements**: no mbstring, only PCRE / json /
   SPL (the `redis` extension is needed only if you pick the Redis storage backend)
 - **No Composer required** — see "Plain PHP"
@@ -876,7 +879,7 @@ vendor/bin/phpunit
 ```
 
 ```
-OK (502 tests, 36282 assertions)
+OK (502 tests, 36334 assertions)
 ```
 
 ## License

@@ -284,10 +284,12 @@ class StorageTest extends TestCase
         // A separate process holds the write lock with the file truncated, the
         // exact state a mid-write reader used to observe.
         $writer = sys_get_temp_dir() . '/sec_lock_writer_' . uniqid() . '.php';
+        $ready = $writer . '.ready';
         file_put_contents($writer, '<?php
             $fp = fopen($argv[1], "c+");
             flock($fp, LOCK_EX);
             ftruncate($fp, 0);
+            touch($argv[2]);
             usleep(300000);
             fwrite($fp, json_encode(["key" => ["fp" => "written"]]));
             fflush($fp);
@@ -295,9 +297,14 @@ class StorageTest extends TestCase
             fclose($fp);
         ');
 
-        $proc = proc_open([PHP_BINARY, '-n', $writer, $path], [['pipe', 'r'], ['pipe', 'w'], ['pipe', 'w']], $pipes);
+        $proc = proc_open([PHP_BINARY, '-n', $writer, $path, $ready], [['pipe', 'r'], ['pipe', 'w'], ['pipe', 'w']], $pipes);
         try {
-            usleep(100000); // let the writer take the lock and truncate
+            // Wait for the writer to take the lock and truncate; a fixed sleep
+            // flakes under load when the child has not run yet.
+            $deadline = microtime(true) + 5;
+            while (!file_exists($ready) && microtime(true) < $deadline) {
+                usleep(10000);
+            }
             $read = $storage->get('key');
 
             $this->assertNotNull($read, '读到期中状态会被当成“没有数据”，这正是会话劫持漏报的成因');
@@ -307,6 +314,7 @@ class StorageTest extends TestCase
                 proc_close($proc);
             }
             @unlink($writer);
+            @unlink($ready);
         }
     }
 

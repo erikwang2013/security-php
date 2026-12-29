@@ -159,6 +159,8 @@ namespace Erikwang2013\Security\Tests\Middleware {
             $this->assertFalse($nextCalled);
             $this->assertInstanceOf(\think\Response::class, $response);
             $this->assertSame(403, $response->getCode());
+            $this->assertSame('html', $response->getType(), 'Response::create() requires a type name, not a MIME string');
+            $this->assertSame('text/plain; charset=utf-8', $response->getHeaders()['Content-Type']);
             $this->assertSame('Request blocked by security policy', $response->getContent());
         }
 
@@ -775,11 +777,7 @@ namespace think {
                 return new self($data, $type, $code);
             }
 
-            /**
-             * $filterValue false disables htmlspecialchars so a CSP value with
-             * single quotes is not escaped
-             */
-            public function header(array $header = [], bool $filterValue = true): self
+            public function header(array $header = []): self
             {
                 $this->headers = array_merge($this->headers, $header);
                 return $this;
